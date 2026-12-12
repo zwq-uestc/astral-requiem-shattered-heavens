@@ -23,6 +23,10 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+// Asset catalogue (ASSETS.md): every procedural SVG/audio asset, counts and
+// design sizes. Copied beside the game so the dossier outline lists it and
+// the summary comment in game/index.html points at the full catalogue.
+if (existsSync(join(here, 'ASSETS.md'))) cpSync(join(here, 'ASSETS.md'), join(out, 'game', 'ASSETS.md'));
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 

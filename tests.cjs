@@ -36,7 +36,7 @@ check('12 npcs', D.npcs.length === 12);
 check('20 statuses', Object.keys(D.statuses).length === 20, Object.keys(D.statuses).length);
 check('16 resonances', D.resonances.length === 16);
 check('4 chapters', D.chapters.length === 4);
-check('achievements >= 32', D.achievements.length >= 32, D.achievements.length);
+check('achievements = 40', D.achievements.length === 40, D.achievements.length);
 check('unique card ids', new Set(D.cards.map(c => c.id)).size === 60);
 check('every card has upgrade + flavor + art', D.cards.every(c => c.up && c.up.fx && c.flavor && c.art));
 check('verdant has both summons', D.cards.some(c => JSON.stringify(c.fx).includes('forest')) &&
