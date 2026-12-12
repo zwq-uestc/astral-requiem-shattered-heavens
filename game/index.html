@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ASTRAL REQUIEM — 星渊挽歌：破碎天穹</title>
+<meta name="description" content="ASTRAL REQUIEM: a complete roguelike deckbuilder — 4 classes, 60 cards, 16 constellation resonances, 32 enemies, 8 bosses. Procedural SVG art, Web Audio, zero network requests.">
+<meta name="theme-color" content="#10182b">
+<!-- Asset manifest summary (full catalogue: ASSETS.md at repo root).
+     All art is procedural inline SVG generated at runtime by game/src/art.js;
+     all audio is synthesized by game/src/audio.js. Zero external requests.
+     heroes 4 x growth stages 4 | enemies 32 | bosses 8 | NPCs 12 | card art 60
+     relics 28 | potions 10 | scenes 8 (4 chapters x normal/boss) | logo 1
+     icons: attribute 7, status 20, intent, map node 12, achievement 40, UI glyphs
+     favicon: one SVG master served at 16/32/180/512 (vector, scales losslessly)
+     cursors: 6 inline-SVG pointers in style.css | screenshots: 1280x720 (shots.json) -->
+<link rel="icon" type="image/svg+xml" sizes="16x16" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2310182b'/%3E%3Cellipse cx='32' cy='34' rx='26' ry='10' fill='none' stroke='%2379c8f2' stroke-width='3' transform='rotate(-18 32 34)'/%3E%3Cpath d='M32 8 L37 26 L55 32 L37 38 L32 56 L27 38 L9 32 L27 26 Z' fill='%23ffd98a' stroke='%238a5a1d' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff3d6'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" sizes="32x32" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2310182b'/%3E%3Cellipse cx='32' cy='34' rx='26' ry='10' fill='none' stroke='%2379c8f2' stroke-width='3' transform='rotate(-18 32 34)'/%3E%3Cpath d='M32 8 L37 26 L55 32 L37 38 L32 56 L27 38 L9 32 L27 26 Z' fill='%23ffd98a' stroke='%238a5a1d' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff3d6'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%2310182b'/%3E%3Cellipse cx='32' cy='34' rx='26' ry='10' fill='none' stroke='%2379c8f2' stroke-width='3' transform='rotate(-18 32 34)'/%3E%3Cpath d='M32 8 L37 26 L55 32 L37 38 L32 56 L27 38 L9 32 L27 26 Z' fill='%23ffd98a' stroke='%238a5a1d' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23fff3d6'/%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22ASTRAL%20REQUIEM%22%2C%22short_name%22%3A%22Astral%20Requiem%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2310182b%22%2C%22theme_color%22%3A%22%2310182b%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%252064%252064'%253E%253Crect%2520width%3D'64'%2520height%3D'64'%2520rx%3D'13'%2520fill%3D'%252310182b'%2F%253E%253Cpath%2520d%3D'M32%25208%2520L37%252026%2520L55%252032%2520L37%252038%2520L32%252056%2520L27%252038%2520L9%252032%2520L27%252026%2520Z'%2520fill%3D'%2523ffd98a'%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%2216x16%2032x32%20180x180%20512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%22%7D%5D%7D">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
