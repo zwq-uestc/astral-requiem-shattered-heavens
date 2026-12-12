@@ -36,7 +36,7 @@ cards: [
  {id:'moonlit_rhythm',name:'Moonlit Rhythm',cn:'月光韵律',cls:'lunar',rarity:'uncommon',type:'power',cost:1,attr:'lunar',target:'self',fx:[{k:'power',id:'moonlit_rhythm'}],up:{cost:0,fx:[{k:'power',id:'moonlit_rhythm'}],text:'持续能力：每回合首次打出0费牌时抽1张牌'},text:'持续能力：每回合首次打出0费牌时抽1张牌',upText:'费用0。持续能力：每回合首次打出0费牌时抽1张牌',kw:[],flavor:'月相连续旋转，银色轨迹重复出现。',art:'rotating moon phases repeating silver trails',hue:208},
  {id:'reflection_chamber',name:'Reflection Chamber',cn:'镜像回廊',cls:'lunar',rarity:'rare',type:'skill',cost:2,attr:'astral',target:'self',fx:[{k:'block',n:12},{k:'resource',r:'echo',n:2}],up:{fx:[{k:'block',n:16},{k:'resource',r:'echo',n:3}],text:'获得16护盾及3回响'},text:'获得12护盾及2回响',upText:'获得16护盾及3回响',kw:[],flavor:'大型镜面房间里，无限反射的中心。',art:'vast mirror chamber infinite reflections center',hue:225},
  {id:'dream_prison',name:'Dream Prison',cn:'梦境牢笼',cls:'lunar',rarity:'rare',type:'skill',cost:2,attr:'lunar',target:'enemy',fx:[{k:'status',s:'stasis',n:1,t:'enemy'}],up:{cost:1,fx:[{k:'status',s:'stasis',n:1,t:'enemy'}],text:'对普通敌人施加静滞，对Boss改为2虚弱。消耗'},text:'对普通敌人施加静滞，对Boss改为2虚弱。消耗',upText:'费用1。对普通敌人施加静滞，对Boss改为2虚弱。消耗',kw:['exhaust'],flavor:'月相组成的悬浮球形牢笼困住目标。',art:'spherical cage of moon phases imprisoning target',hue:230},
- {id:'midnight_oath',name:'Midnight Oath',cn:'午夜誓言',cls:'lunar',rarity:'rare',type:'power',cost:2,attr:'astral',target:'self',fx:[{k:'power',id:'midnight_oath'}],up:{cost:1,fx:[{k:'power',id:'midnight_oath'}],text:'持续能力：每回合额外抽1张牌'},text:'持续能力：每回合额外抽1张牌',upText:'费用1。持续能力：每回合额外抽1张牌',kw:[],flavor:'午夜月亮下完成的古老仪式。',art:'ancient ritual under midnight full moon',hue:218},
+ {id:'midnight_oath',name:'Midnight Oath',cn:'午夜誓言',cls:'lunar',rarity:'rare',type:'ritual',cost:2,attr:'astral',target:'self',fx:[{k:'power',id:'midnight_oath'}],up:{cost:1,fx:[{k:'power',id:'midnight_oath'}],text:'仪式：每回合额外抽1张牌'},text:'仪式：每回合额外抽1张牌',upText:'费用1。仪式：每回合额外抽1张牌',kw:['ritual'],flavor:'午夜月亮下完成的古老仪式。',art:'ancient ritual under midnight full moon',hue:218},
  {id:'infinite_moon',name:'Infinite Moon',cn:'无尽之月',cls:'lunar',rarity:'legendary',type:'attack',cost:3,attr:'lunar',target:'random',fx:[{k:'dmg',n:5,hits:6}],up:{fx:[{k:'dmg',n:6,hits:6}],text:'对随机敌人攻击6次，每次6伤害。消耗'},text:'对随机敌人攻击6次，每次5伤害。消耗',upText:'对随机敌人攻击6次，每次6伤害。消耗',kw:['exhaust'],flavor:'六个月相残影围绕完整银色月轮爆发。',art:'six moon phase afterimages around silver moon wheel',hue:202},
  /* ---- 虚渊使徒 12 ---- */
  {id:'void_lash',name:'Void Lash',cn:'虚空鞭笞',cls:'void',rarity:'starter',type:'attack',cost:1,attr:'void',target:'enemy',fx:[{k:'dmg',n:7}],up:{fx:[{k:'dmg',n:10}],text:'造成10伤害'},text:'造成7伤害',upText:'造成10伤害',kw:[],flavor:'黑紫色裂隙化作长鞭划过空间。',art:'black purple rift whip tearing space',hue:272},
@@ -46,7 +46,7 @@ cards: [
  {id:'entropy_seed',name:'Entropy Seed',cn:'熵之种',cls:'void',rarity:'common',type:'skill',cost:0,attr:'void',target:'self',fx:[{k:'resource',r:'entropy',n:2}],up:{fx:[{k:'resource',r:'entropy',n:3}],text:'获得3熵值。消耗'},text:'获得2熵值。消耗',upText:'获得3熵值。消耗',kw:['exhaust'],flavor:'一颗不断失去外壳的暗紫星辰种子。',art:'dark purple star seed shedding shell',hue:275},
  {id:'shadow_burst',name:'Shadow Burst',cn:'暗影爆发',cls:'void',rarity:'common',type:'attack',cost:1,attr:'void',target:'all',fx:[{k:'dmg',n:5}],up:{fx:[{k:'dmg',n:7}],text:'对所有敌人造成7伤害'},text:'对所有敌人造成5伤害',upText:'对所有敌人造成7伤害',kw:[],flavor:'黑色核心向周围释放不规则紫色冲击。',art:'black core releasing irregular purple shockwave',hue:270},
  {id:'soul_rend',name:'Soul Rend',cn:'灵魂撕裂',cls:'void',rarity:'uncommon',type:'attack',cost:1,attr:'void',target:'enemy',fx:[{k:'dmg',n:4},{k:'spendResourceDmg',r:'entropy',per:6,cap:3}],up:{fx:[{k:'dmg',n:4},{k:'spendResourceDmg',r:'entropy',per:8,cap:3}],text:'消耗最多3熵值，每层造成8伤害，至少4伤害'},text:'消耗最多3熵值，每层造成6伤害，至少4伤害',upText:'消耗最多3熵值，每层造成8伤害，至少4伤害',kw:[],flavor:'能量裂隙将敌人的星辰护甲分开。',art:'energy rifts splitting star armor',hue:282},
- {id:'dark_covenant',name:'Dark Covenant',cn:'黑暗契约',cls:'void',rarity:'uncommon',type:'power',cost:1,attr:'void',target:'self',fx:[{k:'power',id:'dark_covenant'}],up:{cost:0,fx:[{k:'power',id:'dark_covenant'}],text:'持续能力：每回合第一次主动失血时获得2熵值'},text:'持续能力：每回合第一次主动失血时获得2熵值',upText:'费用0。持续能力：每回合第一次主动失血时获得2熵值',kw:[],flavor:'两只不同形态的手在黑暗祭坛完成契约。',art:'two different hands dark altar covenant',hue:288},
+ {id:'dark_covenant',name:'Dark Covenant',cn:'黑暗契约',cls:'void',rarity:'uncommon',type:'ritual',cost:1,attr:'void',target:'self',fx:[{k:'power',id:'dark_covenant'}],up:{cost:0,fx:[{k:'power',id:'dark_covenant'}],text:'仪式：每回合第一次主动失血时获得2熵值'},text:'仪式：每回合第一次主动失血时获得2熵值',upText:'费用0。仪式：每回合第一次主动失血时获得2熵值',kw:['ritual'],flavor:'两只不同形态的手在黑暗祭坛完成契约。',art:'two different hands dark altar covenant',hue:288},
  {id:'pestilent_star',name:'Pestilent Star',cn:'瘟疫之星',cls:'void',rarity:'rare',type:'skill',cost:2,attr:'void',target:'all',fx:[{k:'status',s:'corrosion',n:5,t:'all'}],up:{fx:[{k:'status',s:'corrosion',n:7,t:'all'}],text:'对所有敌人施加7腐蚀'},text:'对所有敌人施加5腐蚀',upText:'对所有敌人施加7腐蚀',kw:[],flavor:'受腐蚀的紫色星辰释放细长能量脉络。',art:'corrupted purple star thin energy veins',hue:276},
  {id:'black_hole',name:'Black Hole',cn:'黑洞',cls:'void',rarity:'rare',type:'attack',cost:2,attr:'void',target:'all',fx:[{k:'dmg',n:6},{k:'spendResourceDmg',r:'entropy',per:3,cap:9,all:true}],up:{cost:1,fx:[{k:'dmg',n:6},{k:'spendResourceDmg',r:'entropy',per:3,cap:9,all:true}],text:'消耗全部熵值，对所有敌人造成6+熵值×3伤害'},text:'消耗全部熵值，对所有敌人造成6+熵值×3伤害',upText:'费用1。消耗全部熵值，对所有敌人造成6+熵值×3伤害',kw:[],flavor:'大型黑洞吸引周围的天体碎片。',art:'large black hole pulling celestial fragments',hue:265},
  {id:'unholy_engine',name:'Unholy Engine',cn:'不洁引擎',cls:'void',rarity:'rare',type:'power',cost:2,attr:'void',target:'self',fx:[{k:'power',id:'unholy_engine'}],up:{cost:1,fx:[{k:'power',id:'unholy_engine'}],text:'持续能力：每回合首次消耗牌时获得1熵值'},text:'持续能力：每回合首次消耗牌时获得1熵值',upText:'费用1。持续能力：每回合首次消耗牌时获得1熵值',kw:[],flavor:'黑色齿轮与紫色能量构成的虚空机器。',art:'black gears purple energy void machine',hue:280},
@@ -256,7 +256,9 @@ chapters: [
  {id:3,name:'The Hollow Abyss',cn:'空洞星渊',desc:'黑紫宇宙裂隙、悬浮岩石、失落文明、扭曲生物。敌人引入腐蚀、诅咒、召唤与阶段变化。',mainScene:'Inverted City · 倒置城市',bossScene:'Abyssal Core · 深渊核心',colors:['#170f26','#33244a','#1c142e','#c65df0']},
  {id:4,name:'The Shattered Heavens',cn:'破碎天穹',desc:'壮丽危险的宇宙终末，碎裂神座、流动星海、崩塌日蚀。完整构筑的最终挑战。',mainScene:'Thrones of Gods · 神灵王座群',bossScene:'The Final Requiem · 最后的挽歌',colors:['#080b16','#2c2447','#141a30','#ffe9a8']}
 ],
-/* ================= 成就 ≥24（§28 精选并按新数量等比） ================= */
+/* ================= 成就 40（§28 全量；等比修正登记：Curious Mind 原15种事件→10种（事件池10）、
+   Archivist 原80%卡牌→48/60、Relic Scholar 原80%遗物→23/28（向上取整）、
+   Completionist 发现全部32种普通+精英敌人（不含Boss） ================= */
 achievements: [
  {id:'first_blood',name:'First Blood',cn:'初战告捷',desc:'赢得第一场战斗',icon:'sword drop',cond:'battlesWon',n:1},
  {id:'first_star',name:'The First Star',cn:'第一颗星',desc:'首次触发星轨共鸣',icon:'first star',cond:'resonances',n:1},
@@ -279,14 +281,22 @@ achievements: [
  {id:'moonlit_victory',name:'Moonlit Victory',cn:'月下胜利',desc:'使用月影织者通关',icon:'moon victory',cond:'winsLunar',n:1},
  {id:'lord_of_abyss',name:'Lord of the Abyss',cn:'深渊之主',desc:'使用虚渊使徒通关',icon:'abyss throne',cond:'winsVoid',n:1},
  {id:'eternal_bloom',name:'Eternal Bloom',cn:'永恒绽放',desc:'使用翠星先知通关',icon:'eternal flower',cond:'winsVerdant',n:1},
+ {id:'small_but_deadly',name:'Small but Deadly',cn:'小而致命',desc:'以不超过12张的牌组通关',icon:'small deadly dagger',cond:'smallDeckWins',n:1},
  {id:'grand_library',name:'Grand Library',cn:'大图书馆',desc:'拥有35张以上卡牌',icon:'grand library',cond:'deckSize',n:35},
  {id:'overkill',name:'Overkill',cn:'过量击杀',desc:'单次攻击造成100伤害',icon:'overkill burst',cond:'maxSingleDamage',n:100},
+ {id:'unbreakable',name:'Unbreakable',cn:'不可击破',desc:'单回合获得100点护盾',icon:'unbreakable aegis',cond:'maxBlockTurn',n:100},
+ {id:'corrupted_world',name:'Corrupted World',cn:'腐蚀世界',desc:'使单个敌人叠加25层腐蚀',icon:'corrupted world orb',cond:'maxCorrosionSeen',n:25},
+ {id:'inferno',name:'Inferno',cn:'炼狱',desc:'使单个敌人叠加20层灼烧',icon:'inferno flame',cond:'maxBurnSeen',n:20},
  {id:'living_forest',name:'Living Forest',cn:'活森林',desc:'同时召唤两个存活星灵',icon:'two spirits',cond:'summonsAlive',n:2},
  {id:'echo_chamber_ach',name:'Echo Chamber',cn:'回响室',desc:'单回合打出10张牌',icon:'echo cards',cond:'cardsInTurn',n:10},
+ {id:'frugal_hero',name:'Frugal Hero',cn:'节俭英雄',desc:'不在商店消费通关',icon:'frugal coin pouch',cond:'frugalWins',n:1},
  {id:'explorer',name:'Explorer',cn:'探索者',desc:'访问全部12种房间类型',icon:'map compass',cond:'roomTypesVisited',n:12},
- {id:'curious_mind',name:'Curious Mind',cn:'好奇之心',desc:'完成10种不同随机事件',icon:'curious eye',cond:'distinctEvents',n:10},
+ {id:'curious_mind',name:'Curious Mind',cn:'好奇之心',desc:'完成10种不同随机事件（事件池10种，等比修正）',icon:'curious eye',cond:'distinctEvents',n:10},
  {id:'potion_master',name:'Potion Master',cn:'药剂大师',desc:'累计使用30次药剂',icon:'potion rack',cond:'potionsUsed',n:30},
  {id:'boss_hunter',name:'Boss Hunter',cn:'首领猎手',desc:'击败全部8种Boss',icon:'boss trophies',cond:'distinctBossesKilled',n:8},
+ {id:'completionist',name:'Completionist',cn:'全图鉴',desc:'发现全部32种普通与精英敌人',icon:'completionist bestiary',cond:'distinctEnemiesSeen',n:32},
+ {id:'archivist',name:'Archivist',cn:'档案官',desc:'收藏48种卡牌（60张的80%）',icon:'archivist tome',cond:'distinctCards',n:48},
+ {id:'relic_scholar',name:'Relic Scholar',cn:'遗物学者',desc:'发现23种遗物（28件的80%）',icon:'relic scholar lens',cond:'distinctRelicsFound',n:23},
  {id:'ascendant',name:'Ascendant',cn:'进阶者',desc:'进阶难度5通关',icon:'ascension steps',cond:'ascensionWin',n:5},
  {id:'beyond_heaven',name:'Beyond Heaven',cn:'天穹之外',desc:'进阶难度10通关',icon:'beyond heaven gate',cond:'ascensionWin',n:10},
  {id:'astral_requiem_ach',name:'Astral Requiem',cn:'星渊挽歌',desc:'使用全部四个职业完成游戏',icon:'four thrones requiem',cond:'distinctCharWins',n:4}
