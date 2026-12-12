@@ -137,7 +137,7 @@ window.AR = window.AR || {};
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + (opts.attack || 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(f); f.connect(g); g.connect(sfxGain);
+    src.connect(f); f.connect(g); g.connect(opts.bus === 'music' ? musicGain : sfxGain);
     src.start(t0, Math.random() * 0.8); src.stop(t0 + dur + 0.05);
   }
 
@@ -203,8 +203,57 @@ window.AR = window.AR || {};
     achievement: function () { arp([N.G5, N.C6, N.E6], 0.08, { gain: 0.12, dur: 0.7 }); },
     upgrade: function () { noise(0.18, { freq: 3400, slideTo: 1200, gain: 0.12, q: 2 }); arp([N.C5, N.G5], 0.08, { gain: 0.11, dur: 0.5, delay: 0.1 }); },
     summon: function () { arp([N.E4, N.B4, N.E5], 0.1, { gain: 0.11, dur: 0.7 }); noise(0.5, { freq: 800, slideTo: 2000, gain: 0.05, q: 1, attack: 0.08 }); },
-    map: function () { noise(0.22, { freq: 1100, slideTo: 1800, gain: 0.07, q: 0.5 }); tone(N.D5, 0.18, { gain: 0.05, delay: 0.06 }); }
+    map: function () { noise(0.22, { freq: 1100, slideTo: 1800, gain: 0.07, q: 0.5 }); tone(N.D5, 0.18, { gain: 0.05, delay: 0.06 }); },
+    // Round 6: every name the engine/UI actually calls now has a voice.
+    start: function () { arp([N.C4, N.G4, N.C5, N.E5], 0.09, { gain: 0.14, dur: 0.7 }); tone(N.C3, 1.0, { type: 'triangle', gain: 0.1, attack: 0.03 }); },
+    event: function () { arp([N.A4, N.C5, N.F4], 0.11, { gain: 0.1, dur: 0.55 }); noise(0.3, { freq: 1800, slideTo: 2600, gain: 0.03, q: 2 }); },
+    bossPhase: function () { tone(49, 0.9, { type: 'sawtooth', gain: 0.18, slideTo: 98, filter: 'lowpass', filterFreq: 600, filterSlide: 1600 }); noise(0.7, { freq: 240, slideTo: 1200, gain: 0.12, filter: 'lowpass', attack: 0.08 }); arp([N.G3, 311, N.G4], 0.12, { gain: 0.1, dur: 0.6, type: 'sawtooth' }); },
+    buy: function () { tone(2093, 0.09, { type: 'square', gain: 0.05 }); tone(2637, 0.18, { type: 'square', gain: 0.045, delay: 0.06 }); noise(0.12, { freq: 3000, gain: 0.04, q: 1.5, delay: 0.02 }); },
+    denied: function () { tone(147, 0.16, { type: 'square', gain: 0.07, filter: 'lowpass', filterFreq: 800 }); tone(139, 0.2, { type: 'square', gain: 0.07, delay: 0.12, filter: 'lowpass', filterFreq: 800 }); },
+    enemy: function () { tone(110, 0.3, { type: 'sawtooth', gain: 0.09, slideTo: 82, filter: 'lowpass', filterFreq: 900 }); noise(0.2, { freq: 700, slideTo: 300, gain: 0.08, filter: 'lowpass' }); },
+    energy: function () { arp([N.G5, N.C6], 0.05, { gain: 0.09, dur: 0.35 }); noise(0.18, { freq: 4200, slideTo: 6000, gain: 0.03, q: 4 }); },
+    power: function () { tone(N.C4, 0.7, { type: 'triangle', gain: 0.12, attack: 0.06 }); arp([N.E4, N.G4, N.C5], 0.1, { gain: 0.1, dur: 0.7, delay: 0.05 }); },
+    treasure: function () { noise(0.22, { freq: 380, slideTo: 950, gain: 0.1, filter: 'lowpass' }); arp([N.C5, N.E5, N.G5, N.C6, N.E6], 0.07, { gain: 0.11, dur: 0.7, delay: 0.14 }); },
+    shop: function () { arp([N.E5, N.G5, N.E5], 0.08, { gain: 0.08, dur: 0.4 }); tone(2093, 0.12, { type: 'square', gain: 0.03, delay: 0.16 }); },
+    camp: function () { noise(0.6, { freq: 500, slideTo: 300, gain: 0.05, filter: 'lowpass', attack: 0.12 }); arp([N.E4, N.G4, N.C5], 0.16, { gain: 0.08, dur: 0.8 }); },
+    selectCard: function () { noise(0.1, { freq: 2600, slideTo: 3400, gain: 0.07, q: 0.8 }); tone(N.E5, 0.12, { gain: 0.06, delay: 0.02 }); }
   };
+
+  // 16 constellation resonances, one short motif each: distinct root,
+  // interval contour and timbre per attribute family (solar bright major,
+  // lunar glassy minor, void low inward, nature warm pentatonic, astral
+  // wide bells). Played via play('resonance:<id>') from the engine.
+  var RESO_MOTIFS = {
+    solar_trinity:    { root: N.C5, steps: [0, 4, 7, 12], wave: 'triangle', step: 0.07 },
+    lunar_trinity:    { root: N.A4, steps: [0, 3, 7, 12], wave: 'sine', step: 0.09 },
+    void_trinity:     { root: 220,  steps: [0, 6, 1, -5], wave: 'sawtooth', step: 0.1 },
+    verdant_trinity:  { root: N.E4, steps: [0, 4, 7, 11], wave: 'sine', step: 0.1 },
+    astral_trinity:   { root: N.G4, steps: [0, 7, 12, 19], wave: 'triangle', step: 0.08 },
+    eclipse:          { root: N.C5, steps: [12, 7, 3, 0, -5], wave: 'triangle', step: 0.09 },
+    dawn:             { root: N.D4, steps: [0, 4, 7, 9, 12], wave: 'triangle', step: 0.08 },
+    dusk:             { root: N.F4, steps: [12, 9, 5, 0], wave: 'sine', step: 0.1 },
+    singularity:      { root: 196,  steps: [0, 1, 6, 0], wave: 'sawtooth', step: 0.07 },
+    genesis:          { root: N.C4, steps: [0, 7, 4, 12], wave: 'sine', step: 0.09 },
+    celestial_storm:  { root: N.G4, steps: [12, 7, 14, 10, 19], wave: 'square', step: 0.05 },
+    blood_moon:       { root: 233,  steps: [0, 3, 2, 7], wave: 'triangle', step: 0.11 },
+    wild_growth:      { root: N.E4, steps: [0, 2, 4, 7, 9], wave: 'sine', step: 0.08 },
+    supernova:        { root: N.C5, steps: [0, 12, 7, 16, 24], wave: 'triangle', step: 0.06 },
+    twilight:         { root: N.A3, steps: [0, 3, 10, 7], wave: 'sine', step: 0.1 },
+    harmony:          { root: N.G4, steps: [0, 4, 7], wave: 'triangle', step: 0.09 }
+  };
+  Object.keys(RESO_MOTIFS).forEach(function (id) {
+    var m = RESO_MOTIFS[id];
+    SFX['resonance:' + id] = function () {
+      m.steps.forEach(function (semiStep, i) {
+        tone(m.root * Math.pow(2, semiStep / 12), 0.65, {
+          type: m.wave, gain: 0.13, delay: i * m.step, attack: 0.012,
+          filter: 'lowpass', filterFreq: m.wave === 'sawtooth' ? 1400 : 4200
+        });
+      });
+      tone(m.root / 2, 0.9, { type: 'triangle', gain: 0.1, attack: 0.03 });
+      noise(0.45, { freq: 2600, slideTo: 5200, gain: 0.035, q: 2.5, attack: 0.04 });
+    };
+  });
   // Friendly aliases so UI/engine call-sites can use domain words.
   var ALIAS = {
     play: 'card', playCard: 'card', attack: 'hit', damage: 'hit',
@@ -238,16 +287,21 @@ window.AR = window.AR || {};
   // menu/camp/shop reuse the same engine slower & sparser; boss = faster,
   // minor, with a heartbeat drum and denser arp. Chords are i–VI–III–VII
   // style progressions voiced as root/fifth pad + sparse melody from scale.
+  // Each chapter is its own score: mode, progression, bass figure, arp
+  // instrument and tempo all differ so chapters are identifiable by ear.
+  //  1 Dawn Sanctum  D dorian, warm plucked triangle, walking bass
+  //  2 Lunar Maze    A aeolian, glassy sine bells, sparse half-note bass
+  //  3 Hollow Abyss  C phrygian, dark saw pads, low pulsing bass
+  //  4 Shattered Sky G lydian, wide square bells, rising bass line
   var SCENES = {
-    menu:  { root: 146.83, scale: [0, 2, 3, 7, 9],  tempo: 62,  wave: 'triangle', bright: 1600, density: 0.35 },
-    camp:  { root: 164.81, scale: [0, 2, 4, 7, 9],  tempo: 56,  wave: 'sine',     bright: 1200, density: 0.3 },
-    shop:  { root: 196.0,  scale: [0, 2, 4, 7, 11], tempo: 74,  wave: 'triangle', bright: 2200, density: 0.45 },
-    1:     { root: 146.83, scale: [0, 2, 3, 7, 9],  tempo: 72,  wave: 'triangle', bright: 2000, density: 0.5 },
-    2:     { root: 220.0,  scale: [0, 2, 3, 7, 8],  tempo: 78,  wave: 'sine',     bright: 2800, density: 0.55 },
-    3:     { root: 130.81, scale: [0, 1, 3, 7, 8],  tempo: 66,  wave: 'sawtooth', bright: 900,  density: 0.5 },
-    4:     { root: 196.0,  scale: [0, 2, 4, 6, 11], tempo: 84,  wave: 'triangle', bright: 3400, density: 0.6 }
+    menu:  { root: 146.83, scale: [0, 2, 3, 7, 9],  tempo: 62,  wave: 'triangle', bright: 1600, density: 0.35, chords: [0, -4, 3, -2], bass: [0, null, 7, null], arpWave: 'triangle' },
+    camp:  { root: 164.81, scale: [0, 2, 4, 7, 9],  tempo: 56,  wave: 'sine',     bright: 1200, density: 0.3,  chords: [0, 5, -3, 7],  bass: [0, null, null, 7], arpWave: 'sine' },
+    shop:  { root: 196.0,  scale: [0, 2, 4, 7, 11], tempo: 74,  wave: 'triangle', bright: 2200, density: 0.45, chords: [0, 7, 5, 7],   bass: [0, 7, 0, 7],       arpWave: 'triangle' },
+    1:     { root: 146.83, scale: [0, 2, 3, 7, 9],  tempo: 72,  wave: 'triangle', bright: 2000, density: 0.5,  chords: [0, -4, 3, -2], bass: [0, 7, 12, 7],      arpWave: 'triangle' },
+    2:     { root: 220.0,  scale: [0, 2, 3, 7, 8],  tempo: 78,  wave: 'sine',     bright: 2800, density: 0.55, chords: [0, -2, -4, 3], bass: [0, null, 3, null], arpWave: 'sine' },
+    3:     { root: 130.81, scale: [0, 1, 3, 7, 8],  tempo: 66,  wave: 'sawtooth', bright: 900,  density: 0.5,  chords: [0, 1, 0, -4],  bass: [0, 0, 1, 0],       arpWave: 'triangle' },
+    4:     { root: 196.0,  scale: [0, 2, 4, 6, 11], tempo: 84,  wave: 'triangle', bright: 3400, density: 0.6,  chords: [0, 2, 7, 11],  bass: [0, 4, 7, 11],      arpWave: 'square' }
   };
-  var CHORDS = [0, -4, 3, -2];        // semitone offsets of chord roots
   var musicWanted = false;
   var musicScene = 'menu';
   var musicBoss = false;
@@ -265,7 +319,7 @@ window.AR = window.AR || {};
     var sc = SCENES[musicScene] || SCENES.menu;
     var bar = Math.floor(step / 8) % 4;
     var beat = step % 8;
-    var chordRoot = semi(sc.root, CHORDS[bar]);
+    var chordRoot = semi(sc.root, (sc.chords || [0, -4, 3, -2])[bar]);
     var bus = { bus: 'music' };
     if (beat === 0) {
       // Pad: root + fifth + octave, slow attack, one bar long.
@@ -279,21 +333,42 @@ window.AR = window.AR || {};
       });
       tone(chordRoot / 2, barDur, { type: 'sine', gain: 0.12, attack: 0.05, bus: 'music' });
     }
-    // Sparse bell/pluck melody drawn from the scene scale.
+    // Per-chapter bass figure (quarter-note slots across the bar).
+    if (beat % 2 === 0 && sc.bass) {
+      var bassIv = sc.bass[(beat / 2) % 4];
+      if (bassIv != null && beat !== 0) {
+        tone(semi(chordRoot, bassIv) / 2, 0.5, {
+          type: sc.wave === 'sawtooth' ? 'sawtooth' : 'triangle',
+          gain: 0.09, attack: 0.02, filter: 'lowpass',
+          filterFreq: Math.min(sc.bright, 1100), bus: 'music'
+        });
+      }
+    }
+    // Sparse bell/pluck melody drawn from the scene scale, chapter timbre.
     var density = sc.density * (musicBoss ? 1.5 : 1);
     if (beat % 2 === 0 && rand() < density) {
       var deg = sc.scale[Math.floor(rand() * sc.scale.length)];
       var oct = rand() < 0.3 ? 24 : 12;
       tone(semi(chordRoot, deg + oct), 1.1, {
-        type: sc.wave === 'sawtooth' ? 'triangle' : sc.wave,
-        gain: 0.075, attack: 0.01, filter: 'lowpass',
+        type: sc.arpWave || 'triangle',
+        gain: sc.arpWave === 'square' ? 0.04 : 0.075, attack: 0.01, filter: 'lowpass',
         filterFreq: sc.bright * 1.6, bus: 'music'
       });
     }
     if (musicBoss) {
-      // Heartbeat drum + tense off-beat tick.
-      if (beat === 0 || beat === 3 || beat === 4) {
-        tone(58, 0.22, { type: 'sine', gain: 0.24, slideTo: 40, bus: 'music' });
+      // Boss layer over the chapter score: war drum (kick + noise snap),
+      // low minor ostinato and a tritone tick — same chapter, darker.
+      if (beat === 0 || beat === 3 || beat === 4 || beat === 6) {
+        tone(58, 0.24, { type: 'sine', gain: 0.26, slideTo: 38, bus: 'music' });
+      }
+      if (beat === 2 || beat === 6) {
+        noise(0.09, { freq: 1800, slideTo: 700, gain: 0.05, q: 0.8, bus: 'music' });
+      }
+      if (beat % 2 === 0) {
+        tone(chordRoot / 2, 0.34, {
+          type: 'sawtooth', gain: 0.07, attack: 0.015,
+          filter: 'lowpass', filterFreq: 520, bus: 'music'
+        });
       }
       if (beat % 2 === 1) {
         tone(semi(chordRoot, 6 + 12), 0.3, { type: 'square', gain: 0.02, filter: 'lowpass', filterFreq: 1600, bus: 'music' });
@@ -378,6 +453,7 @@ window.AR = window.AR || {};
     isMuted: function () { return muted; },
     // Introspection for settings/acceptance checks.
     sfxNames: Object.keys(SFX),
+    resonanceMotifs: Object.keys(RESO_MOTIFS),
     isReady: function () { return !!ctx; }
   };
 })();

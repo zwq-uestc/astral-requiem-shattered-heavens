@@ -1,4 +1,4 @@
-/* ASTRAL REQUIEM — 星渊挽歌：破碎天穹
+/* ASTRAL REQUIEM — The Shattered Heavens
    Game engine: pure logic + localStorage saves. No DOM rendering, no network.
    All run randomness flows through one seeded mulberry32 stream (run.rng),
    so seed + choices fully reproduce a run. UI reads AR.S and calls AR.Engine. */
@@ -98,10 +98,10 @@ function metaSet(key, value) {
   if (!st[key][value]) { st[key][value] = 1; return true; } return false;
 }
 
-/* §66 成长视觉层（数据支持，供 UI/art 读取 run.growthStage / run.growth）：
-   阶段1 基础武器服装+微弱光效；阶段2 遗物≥4（不含初始）加护符/符文更亮/头像框装饰；
-   阶段3 击败任一章节Boss后职业光环/武器轨迹/属性粒子；阶段4 进入第四章星辰能量充盈。 */
-var GROWTH_LABELS = ['', '缚星者', '星辉渐盛', '王座回响', '星辰充盈'];
+/* Growth visual layer (data support; UI/art read run.growthStage / run.growth):
+   Stage 1 base gear + faint glow; stage 2 (4+ relics excl. starter) charms/brighter runes/portrait frame;
+   stage 3 after beating any chapter boss: class aura/weapon trail/element particles; stage 4 in chapter 4: astral energy surging. */
+var GROWTH_LABELS = ['', 'Starbinder', 'Starlight Rising', 'Echo of the Throne', 'Stellar Abundance'];
 var GROWTH_EFFECTS = [[],
   ['base-outfit', 'faint-class-glow'],
   ['charms', 'brighter-weapon-runes', 'portrait-frame-ornament'],
@@ -125,8 +125,8 @@ function updateGrowth(announce) {
                relics: Math.max(0, (r.relics || []).length - 1),
                bosses: (r.stats && r.stats.bosses) || 0, chapter: (r.chapter || 0) + 1 };
   if (announce && stage > prev) {
-    chronicle('星辰成长：进入阶段' + stage + '「' + GROWTH_LABELS[stage] + '」');
-    fxq('growth', 'player', stage, '成长阶段 ' + stage, '#e5c98a');
+    chronicle('Stellar growth: entered stage ' + stage + ' "' + GROWTH_LABELS[stage] + '"');
+    fxq('growth', 'player', stage, 'Growth stage ' + stage, '#e5c98a');
   }
   return stage;
 }
@@ -211,13 +211,13 @@ function exportSave() {
 function importSave(json) {
   try {
     var outer = typeof json === 'string' ? JSON.parse(json) : json;
-    if (!outer || outer.app !== 'astral_requiem' || typeof outer.body !== 'string') return { ok: false, reason: '存档格式不正确' };
-    if (checksum(outer.body) !== outer.check) return { ok: false, reason: '存档已损坏（校验失败）' };
+    if (!outer || outer.app !== 'astral_requiem' || typeof outer.body !== 'string') return { ok: false, reason: 'Invalid save format' };
+    if (checksum(outer.body) !== outer.check) return { ok: false, reason: 'Save corrupted (checksum failed)' };
     var inner = JSON.parse(outer.body);
     if (inner.meta) { S.meta = inner.meta; saveMeta(); }
-    if (inner.game && inner.game.run) { if (!restore(inner.game)) return { ok: false, reason: '存档缺少冒险数据' }; saveRun(); }
+    if (inner.game && inner.game.run) { if (!restore(inner.game)) return { ok: false, reason: 'Save is missing adventure data' }; saveRun(); }
     return { ok: true };
-  } catch (e) { return { ok: false, reason: '存档无法解析' }; }
+  } catch (e) { return { ok: false, reason: 'Could not parse save' }; }
 }
 
 /* ---------------- run setup ---------------- */
@@ -241,11 +241,11 @@ function starterDeck(c) {
 }
 function defaultObjectives() {
   return [
-    { id: 'elites', label: '击败 3 名精英', progress: 0, target: 3, done: false, reward: 60 },
-    { id: 'resonances', label: '触发 10 次星轨共鸣', progress: 0, target: 10, done: false, reward: 50 },
-    { id: 'relics', label: '获得 5 件遗物', progress: 0, target: 5, done: false, reward: 50 },
-    { id: 'flawless', label: '完成一次无伤战斗', progress: 0, target: 1, done: false, reward: 40 },
-    { id: 'hidden', label: '发现隐藏事件', progress: 0, target: 1, done: false, reward: 70 }
+    { id: 'elites', label: 'Defeat 3 elites', progress: 0, target: 3, done: false, reward: 60 },
+    { id: 'resonances', label: 'Trigger Astral Track Resonance 10 times', progress: 0, target: 10, done: false, reward: 50 },
+    { id: 'relics', label: 'Obtain 5 relics', progress: 0, target: 5, done: false, reward: 50 },
+    { id: 'flawless', label: 'Complete a flawless battle', progress: 0, target: 1, done: false, reward: 40 },
+    { id: 'hidden', label: 'Discover a hidden event', progress: 0, target: 1, done: false, reward: 70 }
   ];
 }
 function bumpObjective(id, delta) {
@@ -255,15 +255,15 @@ function bumpObjective(id, delta) {
     o.progress = Math.min(o.target, o.progress + (delta || 1));
     if (o.progress >= o.target) {
       o.done = true; r.gold += o.reward || 0;
-      chronicle('目标完成：' + o.label + '（+' + (o.reward || 0) + ' 金币）');
-      fxq('gold', 'player', o.reward || 0, '目标完成 +' + (o.reward || 0), '#e5c98a');
+      chronicle('Objective complete: ' + o.label + ' (+' + (o.reward || 0) + ' gold)');
+      fxq('gold', 'player', o.reward || 0, 'Objective complete +' + (o.reward || 0), '#e5c98a');
     }
   });
 }
 function applyBlessing(id) {
   var r = S.run, b = byId(D().blessings, id); if (!b) return;
   var p = b.params || b.fx || {};
-  if (Array.isArray(p)) { p.forEach(function (f) { applyRunFx(f, '祝福'); }); return; }
+  if (Array.isArray(p)) { p.forEach(function (f) { applyRunFx(f, 'Blessing'); }); return; }
   if (p.gold) r.gold += p.gold;
   if (p.maxHp) { r.maxHp += p.maxHp; r.hp += p.maxHp; }
   if (p.heal) r.hp = Math.min(r.maxHp, r.hp + p.heal);
@@ -272,7 +272,7 @@ function applyBlessing(id) {
   if (p.card) addCardToDeck(p.card === true ? (pick(rewardPool()) || {}).id : p.card);
   if (p.upgrade) { var c = pick(r.deck.filter(function (x) { return !x.up; })); if (c) c.up = true; }
   r.blessingParams = p; // battle-scoped parts (block/draw/energy) read in startBattle
-  chronicle('初始祝福：' + (b.cn || b.name || id));
+  chronicle('Starting blessing: ' + (b.cn || b.name || id));
 }
 
 function newRun(opts) {
@@ -311,7 +311,7 @@ function newRun(opts) {
   r.growthStage = 1; updateGrowth(false);
   r.map = genMap(0);
   S.screen = 'map';
-  chronicle('缚星者踏入坠星圣域，种子 ' + seed);
+  chronicle('The Starbinder enters the Fallen Star Sanctuary, seed ' + seed);
   metaStat('runs');
   saveRun();
   return r;
@@ -330,7 +330,7 @@ function customRun(opts) {
 /* ---------------- map (§17: branching, guaranteed services, boss reachable) ---------------- */
 function genMap(chapter) {
   var r = S.run, custom = (r && r.custom) || {};
-  /* §17 每章9–12层：9行探索 + Boss行 = 10层（custom.mapRows 可调9–10行探索） */
+  /* 9-12 layers per chapter: 9 exploration rows + boss row = 10 layers (custom.mapRows adjusts 9-10 exploration rows) */
   var rows = Math.max(9, Math.min(10, custom.mapRows || 9)), nodes = [], edges = [], byRow = [], idSeq = 0;
   var typeWeights = [
     ['battle', 46], ['elite', 11 * (custom.eliteRate || 1)], ['event', 13 * (custom.eventRate || 1)],
@@ -424,19 +424,19 @@ function refreshAvailable() {
     if (e[0] === map.current) { var n = nodeById(e[1]); if (n && !n.visited) n.available = true; }
   });
 }
-var ROOM_NAMES = { battle: '战斗', elite: '精英战', boss: '章节首领', shop: '星辰商店', camp: '营地', event: '神秘事件',
-                   treasure: '宝箱', forge: '铁匠铺', alchemy: '炼金工坊', shrine: '神殿', observatory: '观测站',
-                   rift: '虚空裂隙', hidden: '隐藏房间' };
+var ROOM_NAMES = { battle: 'Battle', elite: 'Elite Battle', boss: 'Chapter Boss', shop: 'Astral Shop', camp: 'Campsite', event: 'Mystery Event',
+                   treasure: 'Treasure Chest', forge: 'Smithy', alchemy: 'Alchemy Workshop', shrine: 'Temple', observatory: 'Observatory',
+                   rift: 'Void Rift', hidden: 'Hidden Room' };
 function enterNode(nodeId) {
   var r = S.run, node = nodeById(nodeId);
-  if (!r || !node) return { ok: false, reason: '房间不存在' };
-  if (node.visited) return { ok: false, reason: '已经来过这里了' };
-  if (!node.available) return { ok: false, reason: '星轨尚未连通此房间' };
+  if (!r || !node) return { ok: false, reason: 'Room does not exist' };
+  if (node.visited) return { ok: false, reason: 'Already visited' };
+  if (!node.available) return { ok: false, reason: 'The Astral Track does not yet reach this room' };
   node.visited = true; node.available = false;
   r.map.current = node.id; r.floor++;
   r.stats.rooms[node.type] = (r.stats.rooms[node.type] || 0) + 1;
   metaSet('roomTypes', node.type);
-  chronicle('进入' + (ROOM_NAMES[node.type] || node.type) + '（第' + (r.chapter + 1) + '章）');
+  chronicle('Entered ' + (ROOM_NAMES[node.type] || node.type) + ' (Chapter ' + (r.chapter + 1) + ')');
   triggerRelics('mapNode', { node: node });
   var type = node.type;
   if (type === 'battle' || type === 'elite' || type === 'boss' || type === 'rift') {
@@ -512,13 +512,13 @@ function randomPotionId() { var p = pick(potionPool()); return p ? p.id : null; 
 
 function gainRelic(id) {
   var r = S.run; if (!r || !id || !relicDefOf(id)) return false;
-  if (r.relics.indexOf(id) >= 0) { r.gold += 40; chronicle('重复遗物化作 40 金币'); return false; }
+  if (r.relics.indexOf(id) >= 0) { r.gold += 40; chronicle('Duplicate relic converted into 40 gold'); return false; }
   r.relics.push(id);
   metaSet('relicsFound', id);
   bumpObjective('relics', 0); // progress synced below
   arr(r.objectives).forEach(function (o) { if (o.id === 'relics') o.progress = Math.min(o.target, Math.max(0, r.relics.length - 1)); });
   bumpObjective('relics', 0);
-  chronicle('获得遗物：' + (relicDefOf(id).cn || relicDefOf(id).name || id));
+  chronicle('Gained relic: ' + (relicDefOf(id).cn || relicDefOf(id).name || id));
   fxq('relic', 'player', 1, relicDefOf(id).cn || id, '#e5c98a');
   updateGrowth(true);
   checkAchievements();
@@ -526,9 +526,9 @@ function gainRelic(id) {
 }
 function gainPotion(id) {
   var r = S.run; if (!r || !id || !potionDefOf(id)) return false;
-  if (r.potions.length >= (r.potionSlots || 3)) { chronicle('药剂栏已满'); return false; }
+  if (r.potions.length >= (r.potionSlots || 3)) { chronicle('Potion slots full'); return false; }
   r.potions.push(id);
-  chronicle('获得药剂：' + (potionDefOf(id).cn || potionDefOf(id).name || id));
+  chronicle('Gained potion: ' + (potionDefOf(id).cn || potionDefOf(id).name || id));
   return true;
 }
 function addCardToDeck(id, up) {
@@ -536,28 +536,28 @@ function addCardToDeck(id, up) {
   var inst = { uid: uid(), id: id, up: !!up };
   r.deck.push(inst);
   metaSet('cardsCollected', id);
-  chronicle('牌组加入：' + (def.cn || def.name));
+  chronicle('Added to deck: ' + (def.cn || def.name));
   checkAchievements();
   return inst;
 }
 function removeCard(cardUid) {
   var r = S.run, i = r.deck.findIndex(function (c) { return c.uid === cardUid; });
-  if (i < 0) return { ok: false, reason: '卡牌不在牌组中' };
+  if (i < 0) return { ok: false, reason: 'Card is not in your deck' };
   var def = cardDefOf(r.deck[i].id);
   r.deck.splice(i, 1); r.stats.removes++;
   if (def && def.type === 'curse') { metaStat('cursesRemoved'); }
-  chronicle('移除卡牌：' + (def ? def.cn || def.name : cardUid));
+  chronicle('Removed card: ' + (def ? def.cn || def.name : cardUid));
   checkAchievements(); saveRun();
   return { ok: true };
 }
 function upgradeCard(cardUid) {
   var r = S.run, inst = r.deck.filter(function (c) { return c.uid === cardUid; })[0];
-  if (!inst) return { ok: false, reason: '卡牌不在牌组中' };
-  if (inst.up) return { ok: false, reason: '已经升级过了' };
+  if (!inst) return { ok: false, reason: 'Card is not in your deck' };
+  if (inst.up) return { ok: false, reason: 'Already upgraded' };
   var def = cardDefOf(inst.id);
-  if (def && (def.type === 'curse' || def.type === 'status')) return { ok: false, reason: '此牌无法升级' };
+  if (def && (def.type === 'curse' || def.type === 'status')) return { ok: false, reason: 'This card cannot be upgraded' };
   inst.up = true; r.stats.upgrades++; metaStat('upgrades');
-  chronicle('升级卡牌：' + (def ? def.cn || def.name : inst.id));
+  chronicle('Upgraded card: ' + (def ? def.cn || def.name : inst.id));
   sfx('upgrade'); checkAchievements(); saveRun();
   return { ok: true };
 }
@@ -570,7 +570,7 @@ function gainGold(n, why) {
   });
   r.gold += n + bonus;
   if (n > 0) r.stats.goldEarned += n + bonus;
-  if (why) chronicle(why + '：' + (n + bonus >= 0 ? '+' : '') + (n + bonus) + ' 金币');
+  if (why) chronicle(why + ': ' + (n + bonus >= 0 ? '+' : '') + (n + bonus) + ' gold');
   return n + bonus;
 }
 
@@ -588,14 +588,14 @@ function applyStatus(holder, status, n, source) {
   var st = holderStatuses(holder);
   if (n > 0 && NEGATIVE[status] && (st.ward || 0) > 0) {
     st.ward--; if (st.ward <= 0) delete st.ward;
-    log('status', (holder === 'player' ? '你' : holderName(holder)) + '的护法抵消了负面状态');
-    fxq('ward', holderKey(holder), 1, '护法抵消', '#e2e6ff');
+    log('status', (holder === 'player' ? 'You' : holderName(holder)) + '\'s Ward negated a debuff');
+    fxq('ward', holderKey(holder), 1, 'Negated by Ward', '#e4d7ee');
     return 0;
   }
   if (holder !== 'player' && holder.boss && status === 'stasis') {
     // Bosses cannot be fully controlled: stasis becomes weakness instead
     status = 'weak'; n = Math.max(1, n);
-    log('status', holderName(holder) + '抵抗静滞，改为虚弱');
+    log('status', holderName(holder) + ' resisted Stasis; Weak applied instead');
   }
   st[status] = (st[status] || 0) + n;
   if (st[status] <= 0) delete st[status];
@@ -603,7 +603,7 @@ function applyStatus(holder, status, n, source) {
   b.statusAge[holderKey(holder) + ':' + status] = b.seq || 0;
   var def = (D().statuses || {})[status];
   var label = (def && (def.cn || def.name)) || status;
-  log('status', (holder === 'player' ? '你' : holderName(holder)) + (n > 0 ? '获得' : '失去') + Math.abs(n) + '层' + label);
+  log('status', (holder === 'player' ? 'You' : holderName(holder)) + (n > 0 ? 'Gained' : 'Lost') + Math.abs(n) + ' stacks' + label);
   fxq('status', holderKey(holder), n, label + (n > 0 ? '+' : '') + n, NEGATIVE[status] ? '#a16deb' : '#5ecf9b');
   if (holder !== 'player') {
     if (status === 'corrosion') metaStat('maxCorrosionSeen', 0), S.meta.stats.maxCorrosionSeen = Math.max(S.meta.stats.maxCorrosionSeen || 0, st.corrosion || 0);
@@ -616,7 +616,7 @@ function cleanse(holder, count) {
   Object.keys(st).forEach(function (k) {
     if (NEGATIVE[k] && removed.length < (count || 1)) { removed.push(k); delete st[k]; }
   });
-  if (removed.length) log('status', '净化了 ' + removed.length + ' 种负面状态');
+  if (removed.length) log('status', 'Cleansed ' + removed.length + ' debuff type(s)');
   return removed.length;
 }
 function gainResource(res, n) {
@@ -625,7 +625,7 @@ function gainResource(res, n) {
   var before = b.resource[res] || 0;
   b.resource[res] = clamp(before + n, 0, cap);
   b.statuses[res] = b.resource[res]; if (!b.resource[res]) delete b.statuses[res];
-  var names = { resolve: '决意', echo: '回响', entropy: '熵值', seed: '种子' };
+  var names = { resolve: 'Resolve', echo: 'Echo', entropy: 'Entropy', seed: 'Seeds' };
   if (b.resource[res] !== before) {
     log('resource', names[res] + ' ' + before + ' → ' + b.resource[res]);
     fxq('resource', 'player', b.resource[res] - before, names[res] + (n > 0 ? '+' : '') + (b.resource[res] - before), '#e5c98a');
@@ -645,7 +645,7 @@ function gainBlock(holder, amount, opts) {
   if (!opts.raw && (st.frail || 0) > 0) actual = Math.floor(amount * 0.75);
   if (holder === 'player') {
     if (opts.fromDefenseCard && charCls() === 'dawn' && !b.flags.firstDefenseDone) {
-      b.flags.firstDefenseDone = true; actual += 4; log('passive', '晨曦被动：首次防御 +4 护盾');
+      b.flags.firstDefenseDone = true; actual += 4; log('passive', 'Dawn passive: first defense grants +4 Block');
     }
     if ((opts.fromDefenseCard || opts.fromCard) && !b.flags.firstBlockDone) {
       b.flags.firstBlockDone = true;
@@ -662,8 +662,8 @@ function gainBlock(holder, amount, opts) {
   } else {
     holder.block = (holder.block || 0) + actual;
   }
-  fxq('block', holderKey(holder), actual, '+' + actual + ' 护盾', '#62a6ed');
-  log('block', (holder === 'player' ? '你' : holderName(holder)) + '获得 ' + actual + ' 护盾');
+  fxq('block', holderKey(holder), actual, '+' + actual + ' Block', '#c69a50');
+  log('block', (holder === 'player' ? 'You' : holderName(holder)) + ' gained ' + actual + ' Block');
   sfx('block');
   return actual;
 }
@@ -676,10 +676,10 @@ function healPlayer(amount, why) {
     if (hasPower('ancient_blessing') && (b.flags.blessingHeals || 0) < 3 && actual > 0) {
       b.flags.blessingHeals = (b.flags.blessingHeals || 0) + 1; gainBlock('player', 4, { raw: true });
     }
-    fxq('heal', 'player', actual, '+' + actual + ' 生命', '#5ecf9b');
+    fxq('heal', 'player', actual, '+' + actual + ' HP', '#5ecf9b');
     triggerRelics('healDone', { amount: actual });
   }
-  if (actual > 0) { log('heal', '回复 ' + actual + ' 点生命' + (why ? '（' + why + '）' : '')); sfx('heal'); }
+  if (actual > 0) { log('heal', 'Restored ' + actual + ' HP' + (why ? '(' + why + ')' : '')); sfx('heal'); }
   return actual;
 }
 function loseHp(amount, voluntary) {
@@ -690,12 +690,12 @@ function loseHp(amount, voluntary) {
     fxq('damage', 'player', amount, '-' + amount, '#ea626d');
     if (voluntary) {
       if (charCls() === 'void' && !b.flags.voidPassiveDone) {
-        b.flags.voidPassiveDone = true; gainBlock('player', 8, { raw: true }); log('passive', '虚渊被动：首次主动失血 +8 护盾');
+        b.flags.voidPassiveDone = true; gainBlock('player', 10, { raw: true }); gainResource('entropy', 1); log('passive', 'Abyss passive: first voluntary HP loss grants +10 Block and +1 Entropy');
       }
       if (hasPower('dark_covenant') && !b.flags.covenantUsed) { b.flags.covenantUsed = true; gainResource('entropy', 2); }
     }
   }
-  log('damage', '你失去 ' + amount + ' 点生命');
+  log('damage', 'You lose ' + amount + ' HP');
   checkBattleEnd();
   return amount;
 }
@@ -712,7 +712,7 @@ function dealDamage(source, target, base, opts) {
     v += srcSt.strength || 0;
     if (source === 'player' && (srcSt.focus || 0) > 0 && !b.flags.focusSpentThisCard) {
       v += srcSt.focus; b.flags.focusSpentThisCard = true;
-      delete b.statuses.focus; log('status', '专注释放');
+      delete b.statuses.focus; log('status', 'Focus Release');
     }
     if (source === 'player' && b.flags.resolveBonus) { v += b.flags.resolveBonus; b.flags.resolveBonus = 0; }
     if ((srcSt.weak || 0) > 0) v = Math.floor(v * 0.75);
@@ -725,7 +725,7 @@ function dealDamage(source, target, base, opts) {
     var curBlock = target === 'player' ? b.block : (target.block || 0);
     blocked = Math.min(curBlock, v); hpDmg = v - blocked;
     if (target === 'player') b.block -= blocked; else target.block -= blocked;
-    if (blocked > 0) fxq('blocked', holderKey(target), blocked, '护盾抵挡 ' + blocked, '#62a6ed');
+    if (blocked > 0) fxq('blocked', holderKey(target), blocked, 'Block absorbed ' + blocked, '#c69a50');
   }
   if (target === 'player') {
     r.hp -= hpDmg; b.stats.taken += hpDmg;
@@ -742,15 +742,15 @@ function dealDamage(source, target, base, opts) {
       S.meta.stats.maxHit = Math.max(S.meta.stats.maxHit || 0, hpDmg);
     }
     if (hpDmg > 0) { fxq('damage', target.uid, hpDmg, '-' + hpDmg, opts.color || '#ffd166'); sfx('hit'); }
-    log('damage', holderName(target) + '受到 ' + hpDmg + ' 点伤害' + (blocked ? '（护盾抵挡 ' + blocked + '）' : ''));
+    log('damage', holderName(target) + ' took ' + hpDmg + ' damage' + (blocked ? ' (Block absorbed ' + blocked + ')' : ''));
     if (target.hp > 0) checkBossPhase(target);
   }
   // thorns reflect direct attacks
   if (type === 'attack' && v > 0 && (tgtSt.thorns || 0) > 0 && source && source !== target) {
     var th = tgtSt.thorns;
-    log('status', '荆棘反伤 ' + th);
-    if (source === 'player') { r.hp -= th; b.stats.taken += th; fxq('damage', 'player', th, '荆棘 -' + th, '#5ecf9b'); }
-    else if (source.hp > 0) { source.hp -= th; fxq('damage', source.uid, th, '荆棘 -' + th, '#5ecf9b'); if (source.hp > 0) checkBossPhase(source); }
+    log('status', 'Thorns reflected ' + th);
+    if (source === 'player') { r.hp -= th; b.stats.taken += th; fxq('damage', 'player', th, 'Thorns -' + th, '#5ecf9b'); }
+    else if (source.hp > 0) { source.hp -= th; fxq('damage', source.uid, th, 'Thorns -' + th, '#5ecf9b'); if (source.hp > 0) checkBossPhase(source); }
   }
   if (target !== 'player' && target.hp <= 0 && !target.dead) onEnemyDeath(target, source);
   if (source && source !== 'player' && source.hp <= 0 && !source.dead) onEnemyDeath(source, 'player');
@@ -760,8 +760,8 @@ function dealDamage(source, target, base, opts) {
 function onEnemyDeath(e, source) {
   var b = S.battle, r = S.run;
   e.dead = true; e.hp = 0;
-  log('kill', holderName(e) + ' 被击溃');
-  fxq('death', e.uid, 1, '击溃', '#e5c98a'); sfx('death');
+  log('kill', holderName(e) + ' was defeated');
+  fxq('death', e.uid, 1, 'Defeated', '#e5c98a'); sfx('death');
   b.flags.killsThisCard = (b.flags.killsThisCard || 0) + 1;
   metaStat('kills'); metaSet('enemiesSeen', e.defId);
   if (e.tier === 'elite') { r.stats.elites++; metaStat('elitesKilled'); bumpObjective('elites'); triggerRelics('eliteKill', { enemy: e }); }
@@ -777,8 +777,8 @@ function checkBossPhase(e) {
   if ((S.run.ascension || 0) >= 10 && e.finalBoss && e.hp <= e.maxHp * 0.2) want = Math.max(want, 4);
   if (want > (e.phase || 1)) {
     e.phase = want;
-    log('boss', holderName(e) + ' 进入第 ' + want + ' 阶段！');
-    fxq('phase', e.uid, want, '阶段 ' + want, '#a16deb'); sfx('bossPhase');
+    log('boss', holderName(e) + ' enters Phase ' + want + '!');
+    fxq('phase', e.uid, want, 'Phase ' + want, '#a16deb'); sfx('bossPhase');
     applyStatus(e, 'strength', 2);
     gainBlock(e, 10 + S.run.chapter * 4, { raw: true });
     e.intent = chooseIntent(e);
@@ -806,13 +806,13 @@ b.relicCounters[id] = used + 1;
 r.relicStats = r.relicStats || {}; r.relicStats[id] = (r.relicStats[id] || 0) + 1;
 S.meta.stats.relicTriggers = S.meta.stats.relicTriggers || {};
 S.meta.stats.relicTriggers[id] = (S.meta.stats.relicTriggers[id] || 0) + 1;
-log('relic', '遗物触发');
+log('relic', 'Relic triggered');
 fxq('relic', 'player', 1, def.cn || def.name || id, '#e5c98a'); sfx('relic');
-if (!b) { if (p.gold) gainGold(p.gold); if (p.heal) healPlayer(p.heal, '遗物'); return;}
+if (!b) { if (p.gold) gainGold(p.gold); if (p.heal) healPlayer(p.heal, 'Relic'); return;}
 if (p.block) gainBlock('player', p.block, { raw: true});
 if (p.draw) drawCards(p.draw);
-if (p.energy) { b.energy += p.energy; fxq('energy', 'player', p.energy, '+' + p.energy + ' 能量', '#79c8f2');}
-if (p.heal) healPlayer(p.heal, '遗物');
+if (p.energy) { b.energy += p.energy; fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#f4ce83');}
+if (p.heal) healPlayer(p.heal, 'Relic');
 if (p.gold) gainGold(p.gold);
 if (p.strength) applyStatus('player', 'strength', p.strength);
 if (p.status) applyStatus(p.status.t === 'all'? 'player': 'player', p.status.s, p.status.n || 1);
@@ -823,7 +823,7 @@ if (p.resource) gainResource(p.resource.r || RESOURCE_OF[charCls()], p.resource.
 if (p.cleanse) cleanse('player', p.cleanse);
 if (p.amount &&!p.block &&!p.draw &&!p.energy &&!p.heal &&!p.gold) {
 if (trigger === 'blockGained' || trigger === 'firstBlock' || trigger === 'battleStart') gainBlock('player', p.amount, { raw: true});
-else if (trigger === 'kill' || trigger === 'eliteKill' || trigger === 'bossKill') healPlayer(p.amount, '遗物');
+else if (trigger === 'kill' || trigger === 'eliteKill' || trigger === 'bossKill') healPlayer(p.amount, 'Relic');
 else if (trigger === 'resonance') { var t2 = pick(aliveEnemies()); if (t2) dealDamage('player', t2, p.amount, { type: 'direct'});}
 }
 });
@@ -839,22 +839,22 @@ return clamp(d, 0, 0.6);
 
 /* ---------------- constellation resonance (§05, exact 16) ---------------- */
 var RESONANCES = [
-{ id: 'solar_trinity', name: 'Solar Trinity', cn: '日曜三联', combo: ['solar', 'solar', 'solar'], text: '对所有敌人造成14点伤害', rare: true},
-{ id: 'lunar_trinity', name: 'Lunar Trinity', cn: '月华三联', combo: ['lunar', 'lunar', 'lunar'], text: '获得16点护盾', rare: true},
-{ id: 'void_trinity', name: 'Void Trinity', cn: '虚空三联', combo: ['void', 'void', 'void'], text: '对所有敌人施加4层腐蚀', rare: true},
-{ id: 'verdant_trinity', name: 'Verdant Trinity', cn: '翠星三联', combo: ['nature', 'nature', 'nature'], text: '回复6点生命', rare: true},
-{ id: 'astral_trinity', name: 'Astral Trinity', cn: '星灵三联', combo: ['astral', 'astral', 'astral'], text: '抽2张牌并获得1点能量', rare: true},
-{ id: 'eclipse', name: 'Eclipse', cn: '日蚀', combo: ['solar', 'lunar', 'void'], text: '对所有敌人造成18点伤害', rare: true},
-{ id: 'dawn', name: 'Dawn', cn: '黎明', combo: ['lunar', 'lunar', 'solar'], text: '获得12点护盾并抽1张牌'},
-{ id: 'dusk', name: 'Dusk', cn: '黄昏', combo: ['solar', 'solar', 'lunar'], text: '对生命比例最低的敌人造成16点伤害'},
-{ id: 'singularity', name: 'Singularity', cn: '奇点', combo: ['void', 'void', 'astral'], text: '消耗一张手中的诅咒/状态牌；没有则抽1张牌'},
-{ id: 'genesis', name: 'Genesis', cn: '创生', combo: ['nature', 'nature', 'solar'], text: '回复4点生命并获得8点护盾'},
-{ id: 'celestial_storm', name: 'Celestial Storm', cn: '天穹风暴', combo: ['astral', 'solar', 'astral'], text: '随机攻击敌人5次，每次4点伤害'},
-{ id: 'blood_moon', name: 'Blood Moon', cn: '血月', combo: ['void', 'lunar', 'void'], text: '对所有敌人施加3层腐蚀并获得6点护盾'},
-{ id: 'wild_growth', name: 'Wild Growth', cn: '野性生长', combo: ['nature', 'lunar', 'nature'], text: '获得10点护盾和2层再生'},
-{ id: 'supernova', name: 'Supernova', cn: '超新星', combo: ['solar', 'astral', 'solar'], text: '对所有敌人造成20点伤害并清除自身1种负面状态', rare: true},
-{ id: 'twilight', name: 'Twilight', cn: '暮光', combo: ['lunar', 'void', 'lunar'], text: '对所有敌人施加1层虚弱并抽1张牌'},
-{ id: 'harmony', name: 'Harmony', cn: '谐律', combo: null, text: '获得4点护盾并造成4点随机伤害'}
+{ id: 'solar_trinity', name: 'Solar Trinity', cn: 'Solar Triad', combo: ['solar', 'solar', 'solar'], text: 'Deal 14 damage to all enemies', rare: true},
+{ id: 'lunar_trinity', name: 'Lunar Trinity', cn: 'Lunar Triad', combo: ['lunar', 'lunar', 'lunar'], text: 'Gain 16 Block', rare: true},
+{ id: 'void_trinity', name: 'Void Trinity', cn: 'Void Triad', combo: ['void', 'void', 'void'], text: 'Apply 4 stacks of Corrosion to all enemies', rare: true},
+{ id: 'verdant_trinity', name: 'Verdant Trinity', cn: 'Verdant Triad', combo: ['nature', 'nature', 'nature'], text: 'Restore 6 HP', rare: true},
+{ id: 'astral_trinity', name: 'Astral Trinity', cn: 'Starspirit Triad', combo: ['astral', 'astral', 'astral'], text: 'Draw 2 cards and gain 1 Energy', rare: true},
+{ id: 'eclipse', name: 'Eclipse', cn: 'Eclipse', combo: ['solar', 'lunar', 'void'], text: 'Deal 18 damage to all enemies', rare: true},
+{ id: 'dawn', name: 'Dawn', cn: 'Dawn', combo: ['lunar', 'lunar', 'solar'], text: 'Gain 12 Block and draw 1 card'},
+{ id: 'dusk', name: 'Dusk', cn: 'Dusk', combo: ['solar', 'solar', 'lunar'], text: 'Deal 16 damage to the enemy with the lowest HP percentage'},
+{ id: 'singularity', name: 'Singularity', cn: 'Singularity', combo: ['void', 'void', 'astral'], text: 'Exhaust a Curse/Status card in your hand; if none, draw 1 card'},
+{ id: 'genesis', name: 'Genesis', cn: 'Genesis', combo: ['nature', 'nature', 'solar'], text: 'Restore 4 HP and gain 8 Block'},
+{ id: 'celestial_storm', name: 'Celestial Storm', cn: 'Celestial Storm', combo: ['astral', 'solar', 'astral'], text: 'Attack random enemies 5 times for 4 damage each'},
+{ id: 'blood_moon', name: 'Blood Moon', cn: 'Blood Moon', combo: ['void', 'lunar', 'void'], text: 'Apply 3 stacks of Corrosion to all enemies and gain 6 Block'},
+{ id: 'wild_growth', name: 'Wild Growth', cn: 'Wild Growth', combo: ['nature', 'lunar', 'nature'], text: 'Gain 10 Block and 2 stacks of Regeneration'},
+{ id: 'supernova', name: 'Supernova', cn: 'Supernova', combo: ['solar', 'astral', 'solar'], text: 'Deal 20 damage to all enemies and cleanse 1 debuff type from yourself', rare: true},
+{ id: 'twilight', name: 'Twilight', cn: 'Twilight', combo: ['lunar', 'void', 'lunar'], text: 'Apply 1 stack of Weak to all enemies and draw 1 card'},
+{ id: 'harmony', name: 'Harmony', cn: 'Harmony', combo: null, text: 'Gain 4 Block and deal 4 random damage'}
 ];
 function resonanceFor(combo) {
 if (!combo || combo.length!== 3) return null;
@@ -888,7 +888,7 @@ function fillConstellation(attr) {
 var b = S.battle, r = S.run;
 if (!b || b.over || ATTRS.indexOf(attr) < 0) return null;
 b.constellation.push(attr);
-fxq('constellation', 'player', b.constellation.length, '星轨 ' + b.constellation.length + '/3', '#e2e6ff');
+fxq('constellation', 'player', b.constellation.length, 'Astral Track ' + b.constellation.length + '/3', '#e4d7ee');
 sfx('constellation');
 if (b.constellation.length < 3) return null;
 var combo = b.constellation.slice();
@@ -905,16 +905,16 @@ S.meta.stats.resonanceCounts[res.id] = (S.meta.stats.resonanceCounts[res.id] || 
 b.flags.resonancesThisTurn = (b.flags.resonancesThisTurn || 0) + 1;
 S.meta.stats.maxResonancesTurn = Math.max(S.meta.stats.maxResonancesTurn || 0, b.flags.resonancesThisTurn);
 bumpObjective('resonances');
-log('resonance', '星轨共鸣' + res.text);
-fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#79c8f2',
+log('resonance', 'Astral Track Resonance' + res.text);
+fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#f4ce83',
   { id: res.id, name: res.name, cn: res.cn, text: res.text, combo: combo.slice(), rare: !!res.rare });
-sfx(res.rare? 'resonanceRare': 'resonance');
+sfx('resonance:' + res.id);
 var all = aliveEnemies().slice();
 switch (res.id) {
 case 'solar_trinity': all.forEach(function (e) { dealDamage('player', e, 14, { type: 'direct', color: '#e9a847'});}); break;
 case 'lunar_trinity': gainBlock('player', 16, { raw: true}); break;
 case 'void_trinity': all.forEach(function (e) { applyStatus(e, 'corrosion', 4);}); break;
-case 'verdant_trinity': healPlayer(6, '共鸣'); break;
+case 'verdant_trinity': healPlayer(6, 'Resonance'); break;
 case 'astral_trinity': drawCards(2); b.energy += 1; break;
 case 'eclipse': all.forEach(function (e) { dealDamage('player', e, 18, { type: 'direct', color: '#a16deb'});}); break;
 case 'dawn': gainBlock('player', 12, { raw: true}); drawCards(1); break;
@@ -925,13 +925,13 @@ break;
 }
 case 'singularity': {
 var idx = b.hand.findIndex(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status');});
-if (idx >= 0) { var gone = b.hand.splice(idx, 1)[0]; b.exhaust.push(gone); log('resonance', '奇点吞噬了手中的污染牌'); triggerRelics('exhaustCard', {}); if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true; gainResource('entropy', 1);}}
+if (idx >= 0) { var gone = b.hand.splice(idx, 1)[0]; b.exhaust.push(gone); log('resonance', 'The Singularity devoured a polluted card in your hand'); triggerRelics('exhaustCard', {}); if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true; gainResource('entropy', 1);}}
 else drawCards(1);
 break;
 }
-case 'genesis': healPlayer(4, '共鸣'); gainBlock('player', 8, { raw: true}); break;
+case 'genesis': healPlayer(4, 'Resonance'); gainBlock('player', 8, { raw: true}); break;
 case 'celestial_storm':
-for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', color: '#e2e6ff'});}
+for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', color: '#e4d7ee'});}
 break;
 case 'blood_moon': all.forEach(function (e) { applyStatus(e, 'corrosion', 3);}); gainBlock('player', 6, { raw: true}); break;
 case 'wild_growth': gainBlock('player', 10, { raw: true}); applyStatus('player', 'regen', 2); break;
@@ -942,7 +942,7 @@ default: gainBlock('player', 4, { raw: true}); { var t2 = pick(aliveEnemies()); 
 // class affinity with the constellation
 var cls = charCls();
 if (cls === 'lunar' && combo.filter(function (a) { return a === 'lunar';}).length >= 2 &&!b.flags.lunarPassiveDone) {
-b.flags.lunarPassiveDone = true; drawCards(1); log('passive', '月影被动：首次月亮共鸣额外抽1张牌');
+b.flags.lunarPassiveDone = true; drawCards(1); gainResource('echo', 1); log('passive', 'Moonshadow passive: first Lunar Resonance draws an extra card and gains +1 Echo');
 }
 if (cls === 'dawn' && combo.indexOf('solar') >= 0) gainBlock('player', 4, { raw: true});
 if (cls === 'void' && combo.indexOf('void') >= 0) gainResource('entropy', 1);
@@ -1023,14 +1023,14 @@ if (r.blessingParams) {
 if (r.blessingParams.battleBlock) gainBlock('player', r.blessingParams.battleBlock, { raw: true});
 if (r.blessingParams.battleEnergy) b.energy += r.blessingParams.battleEnergy;
 }
-if (charCls() === 'verdant') { applyStatus('player', 'regen', 2); log('passive', '翠星被动：战斗开始获得2层再生');}
+if (charCls() === 'verdant') { applyStatus('player', 'regen', 2); log('passive', 'Verdant Star passive: gain 2 stacks of Regeneration at the start of combat');}
 triggerRelics('battleStart', {});
 triggerRelics('chapterStart', {});
 enemies.forEach(function (e) { e.intent = chooseIntent(e);});
 drawCards(5 + (b.flags.extraDrawFirst || 0));
 r.stats.battles++;
 S.screen = 'battle';
-log('battle', (nodeType === 'boss'? '首领战': nodeType === 'elite'? '精英战': '战斗') + '开始：' + enemies.map(holderName).join('、'));
+log('battle', (nodeType === 'boss'? 'Boss Battle': nodeType === 'elite'? 'Elite Battle': 'Battle') + ' start: ' + enemies.map(holderName).join(', '));
 sfx(nodeType === 'boss'? 'bossStart': 'battleStart');
 saveRun();
 return b;
@@ -1040,15 +1040,15 @@ function drawCards(n) {
 var b = S.battle; if (!b || b.over) return 0;
 var drawn = 0;
 for (var i = 0; i < n; i++) {
-if (b.hand.length >= 10) { log('draw', '手牌已满（10）'); break;}
+if (b.hand.length >= 10) { log('draw', 'Hand full (10)'); break;}
 if (!b.draw.length) {
 if (!b.discard.length) break;
 b.draw = shuffle(b.discard.splice(0));
-log('draw', '弃牌堆洗回抽牌堆');
+log('draw', 'Shuffled discard pile into draw pile');
 }
 b.hand.push(b.draw.pop()); drawn++;
 }
-if (drawn) { fxq('draw', 'player', drawn, '抽 ' + drawn + ' 张牌', '#79c8f2'); sfx('draw');}
+if (drawn) { fxq('draw', 'player', drawn, 'Draw ' + drawn + ' cards', '#f4ce83'); sfx('draw');}
 return drawn;
 }
 function chooseIntent(e) {
@@ -1056,7 +1056,7 @@ var def = enemyDefOf(e.defId) || {};
 var moves = (e.phase > 1 && arr(def.phaseMoves).length)? def.phaseMoves: arr(def.moves);
 if (!moves.length) moves = [{ intent: 'attack', dmg: 6 + S.run.chapter * 2, weight: 1}];
 if (e.charge > 0) {
-return { intent: 'attack', name: '蓄力重击', dmg: e.charge, hits: 1, charged: true};
+return { intent: 'attack', name: 'Charged Strike', dmg: e.charge, hits: 1, charged: true};
 }
 var pool = moves.filter(function (m) { return!(e.moveStreak >= 2 && m === e.lastMove);});
 if (!pool.length) pool = moves;
@@ -1070,8 +1070,8 @@ intent.name = intent.name || intentLabel(intent);
 return intent;
 }
 function intentLabel(m) {
-return { attack: '攻击', multi: '多段攻击', block: '防御', buff: '强化', debuff: '弱化', curse: '诅咒',
-summon: '召唤', charge: '蓄力', heal: '治疗'}[m.intent] || '行动';
+return { attack: 'Attack', multi: 'Multi-Attack', block: 'Defend', buff: 'Buff', debuff: 'Debuff', curse: 'Curse',
+summon: 'Summon', charge: 'Charge', heal: 'Heal'}[m.intent] || 'Action';
 }
 function intentDamage(e) {
 var m = e.intent; if (!m) return 0;
@@ -1110,14 +1110,14 @@ return Math.max(0, cost);
 }
 function canPlay(inst) {
 var b = S.battle, def = cardDef(inst);
-if (!b || b.over) return { ok: false, reason: '战斗已结束'};
-if (!def) return { ok: false, reason: '未知卡牌'};
-if ((def.kw || []).indexOf('unplayable') >= 0 || def.type === 'curse' || def.type === 'status') return { ok: false, reason: '此牌无法打出'};
-if ((def.type === 'power' || def.type === 'ritual') && (b.statuses.silence || 0) > 0) return { ok: false, reason: '沉默中，无法使用持续能力/仪式牌'};
-if (cardCost(inst) > b.energy) return { ok: false, reason: '能量不足'};
+if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
+if (!def) return { ok: false, reason: 'Unknown card'};
+if ((def.kw || []).indexOf('unplayable') >= 0 || def.type === 'curse' || def.type === 'status') return { ok: false, reason: 'This card cannot be played'};
+if ((def.type === 'power' || def.type === 'ritual') && (b.statuses.silence || 0) > 0) return { ok: false, reason: 'Silenced: cannot use Power/Ritual cards'};
+if (cardCost(inst) > b.energy) return { ok: false, reason: 'Not enough Energy'};
 var resCost = {};
 cardFx(inst).forEach(function (f) { if (f.k === 'resource' && f.n < 0) resCost[f.r] = (resCost[f.r] || 0) - f.n;});
-for (var res in resCost) if ((b.resource[res] || 0) < resCost[res]) return { ok: false, reason: '职业资源不足'};
+for (var res in resCost) if ((b.resource[res] || 0) < resCost[res]) return { ok: false, reason: 'Not enough class resource'};
 return { ok: true};
 }
 function resolveTargets(def, targetUid) {
@@ -1133,9 +1133,9 @@ return [];
 }
 function playCard(handIdx, targetUid, wildAttr) {
 var b = S.battle, r = S.run;
-if (!b || b.over) return { ok: false, reason: '战斗已结束'};
+if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
 var inst = b.hand[handIdx];
-if (!inst) return { ok: false, reason: '手牌不存在'};
+if (!inst) return { ok: false, reason: 'Card not in hand'};
 var def = cardDef(inst);
 var check = canPlay(inst);
 if (!check.ok) { sfx('denied'); return check;}
@@ -1155,12 +1155,12 @@ b.flags.playedThisTurn = (b.flags.playedThisTurn || 0) + 1;
 S.meta.stats.maxCardsTurn = Math.max(S.meta.stats.maxCardsTurn || 0, b.flags.playedThisTurn);
 b.flags.killsThisCard = 0; b.flags.focusSpentThisCard = false;
 var isDefense = cardFx(inst).some(function (f) { return f.k === 'block' || f.k === 'blockPerResource';});
-log('card', '打出');
+log('card', 'Played');
 fxq('card', targetUid || 'player', cost, def.cn || def.name, '#e5c98a'); sfx('card');
 if (def.type === 'attack') {
 if (!b.flags.firstAttackDone) { b.flags.firstAttackDone = true; triggerRelics('firstAttack', {});}
 if (hasPower('battle_rhythm') &&!b.flags.rhythmUsed) { b.flags.rhythmUsed = true; b.flags.rhythmBonus = 3;}
-if (charCls() === 'dawn' && (b.resource.resolve || 0) > 0) { gainResource('resolve', -1); b.flags.resolveBonus = 4; log('resource', '决意释放：本次攻击 +4');}
+if (charCls() === 'dawn' && (b.resource.resolve || 0) > 0) { gainResource('resolve', -1); b.flags.resolveBonus = 4; log('resource', 'Resolve unleashed: this attack +4');}
 }
 if (hasPower('moonlit_rhythm') && cost === 0 &&!b.flags.moonRhythmUsed) { b.flags.moonRhythmUsed = true; drawCards(1);}
 var ctx = { def: def, inst: inst, targetUid: targetUid, cost: cost, isDefense: isDefense};
@@ -1190,19 +1190,19 @@ if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true
 function addPower(id) {
 var b = S.battle;
 b.powers.push(id);
-log('power', '持续能力生效');
-fxq('power', 'player', 1, '持续能力', '#b093e2'); sfx('power');
+log('power', 'Power activated');
+fxq('power', 'player', 1, 'Power', '#b093e2'); sfx('power');
 }
 function summonSpirit(id) {
 var b = S.battle;
-var defs = { forest: { id: 'forest', name: '森林星灵', hp: 12, atk: 5}, guardian: { id: 'guardian', name: '护卫星灵', hp: 18, block: 5}};
+var defs = { forest: { id: 'forest', name: 'Forest Starspirit', hp: 12, atk: 5}, guardian: { id: 'guardian', name: 'Guardian Starspirit', hp: 18, block: 5}};
 var d = defs[id] || defs.forest;
 if (b.summons.length >= 2) {
 var old = b.summons.shift();
-log('summon', old.name + ' 让位于新的召唤物');
+log('summon', old.name + ' makes way for a new summon');
 }
 b.summons.push({ id: d.id, name: d.name, hp: d.hp, maxHp: d.hp, atk: d.atk || 0, block: d.block || 0});
-log('summon', '召唤 ' + d.name);
+log('summon', 'Summoned ' + d.name);
 fxq('summon', 'player', 1, d.name, '#5ecf9b'); sfx('summon');
 S.meta.stats.maxSummons = Math.max(S.meta.stats.maxSummons || 0, b.summons.length);
 }
@@ -1248,7 +1248,7 @@ break;
 }
 case 'lastDamage': hitAll(Math.min(b.lastTurnDamage || 0, f.n || 18) + bonus, 1); break;
 case 'draw': drawCards(f.n || 1); break;
-case 'energy': b.energy += f.n || 1; fxq('energy', 'player', f.n || 1, '+' + (f.n || 1) + ' 能量', '#79c8f2'); sfx('energy'); break;
+case 'energy': b.energy += f.n || 1; fxq('energy', 'player', f.n || 1, '+' + (f.n || 1) + ' Energy', '#f4ce83'); sfx('energy'); break;
 case 'heal': healPlayer(f.n || 0); break;
 case 'loseHp': loseHp(f.n || 0, true); break;
 case 'gold': gainGold(f.n || 0); break;
@@ -1266,7 +1266,7 @@ for (var i = 0; i < (f.n || 1) && b.hand.length; i++) {
 var di = Math.floor(rnd() * b.hand.length);
 b.discard.push(b.hand.splice(di, 1)[0]);
 }
-log('card', '弃置手牌');
+log('card', 'Discarded hand');
 break;
 }
 case 'exhaustRandom': {
@@ -1274,7 +1274,7 @@ if (b.hand.length) {
 var ei = Math.floor(rnd() * b.hand.length);
 var gone = b.hand.splice(ei, 1)[0];
 b.exhaust.push(gone); onExhaust();
-log('card', '消耗了手中的一张牌');
+log('card', 'Exhausted a card in your hand');
 if (f.draw) drawCards(f.draw);
 }
 break;
@@ -1285,7 +1285,7 @@ var pool = skills.length? skills: b.discard;
 if (pool.length && b.hand.length < 10) {
 var chosen = pick(pool);
 b.discard.splice(b.discard.indexOf(chosen), 1);
-b.hand.push(chosen); log('card', '从弃牌堆取回一张牌');
+b.hand.push(chosen); log('card', 'Retrieved a card from your discard pile');
 }
 break;
 }
@@ -1293,11 +1293,11 @@ case 'search': {
 if (b.draw.length && b.hand.length < 10) {
 var si = Math.floor(rnd() * b.draw.length);
 b.hand.push(b.draw.splice(si, 1)[0]);
-shuffle(b.draw); log('card', '从抽牌堆寻得一张牌并洗牌');
+shuffle(b.draw); log('card', 'Found a card in your draw pile and shuffled');
 }
 break;
 }
-case 'nextCost': b.flags.costDiscountNext = (b.flags.costDiscountNext || 0) + (f.n || 1); log('card', '下一张牌费用 -' + (f.n || 1)); break;
+case 'nextCost': b.flags.costDiscountNext = (b.flags.costDiscountNext || 0) + (f.n || 1); log('card', 'Next card costs -' + (f.n || 1)); break;
 case 'constellation': fillConstellation(f.attr); break;
 case 'addCard': {
 var inst = { uid: uid(), id: f.id, up: false, costMod: 0};
@@ -1308,29 +1308,29 @@ else if (f.to === 'deck') addCardToDeck(f.id);
 else b.discard.push(inst);
 var ad = cardDefOf(f.id);
 if (ad && ad.type === 'curse') triggerRelics('curseGained', {});
-log('card', '牌堆加入');
+log('card', 'Added to deck');
 break;
 }
 case 'power': addPower(f.id || def.id); break;
-case 'retainHand': b.flags.retainAll = true; log('card', '本回合保留全部手牌'); break;
+case 'retainHand': b.flags.retainAll = true; log('card', 'Retain your entire hand this turn'); break;
 case 'killHeal': {
 var key = 'killHeal:' + def.id;
-if ((b.flags.killsThisCard || 0) > 0 &&!b.flags[key]) { b.flags[key] = true; healPlayer(f.n || 0, '击杀');}
+if ((b.flags.killsThisCard || 0) > 0 &&!b.flags[key]) { b.flags[key] = true; healPlayer(f.n || 0, 'Slain');}
 break;
 }
-case 'shieldKeep': b.shieldKeepNext = f.n!= null? f.n: 0.5; log('card', '下回合保留部分护盾'); break;
-default: log('card', '未知效果 ' + f.k);
+case 'shieldKeep': b.shieldKeepNext = f.n!= null? f.n: 0.5; log('card', 'Retain some Block next turn'); break;
+default: log('card', 'Unknown effect ' + f.k);
 }
 }
 function usePotion(idx, targetUid) {
 var r = S.run, b = S.battle;
-if (!r ||!b || b.over) return { ok: false, reason: '现在不能使用药剂'};
+if (!r ||!b || b.over) return { ok: false, reason: 'Cannot use potions right now'};
 var id = r.potions[idx];
 var def = potionDefOf(id);
-if (!def) return { ok: false, reason: '药剂不存在'};
+if (!def) return { ok: false, reason: 'Potion does not exist'};
 r.potions.splice(idx, 1);
 r.stats.potionsUsed++; metaStat('potionsUsed');
-log('potion', '使用药剂');
+log('potion', 'Used potion');
 fxq('potion', targetUid || 'player', 1, def.cn || def.name, '#5ecf9b'); sfx('potion');
 arr(def.fx).forEach(function (f) {
 applyFx(f, { def: { target: def.target || (f.t === 'all'? 'all': 'enemy'), type: 'skill', attr: def.attr}, targetUid: targetUid, isDefense: f.k === 'block'});
@@ -1354,13 +1354,13 @@ st[k]--; if (st[k] <= 0) delete st[k];
 function endOfTurnStatuses(holder) {
 var st = holderStatuses(holder);
 if ((st.burn || 0) > 0) {
-log('status', (holder === 'player'? '你': holderName(holder)) + '被灼烧 ' + st.burn + ' 点');
+log('status', (holder === 'player'? 'You': holderName(holder)) + ' burned for ' + st.burn + ' points');
 if (holder === 'player') loseHp(st.burn, false);
-else { holder.hp -= st.burn; fxq('damage', holder.uid, st.burn, '灼烧 -' + st.burn, '#e9a847'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
+else { holder.hp -= st.burn; fxq('damage', holder.uid, st.burn, 'Burn -' + st.burn, '#e9a847'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
 st.burn--; if (st.burn <= 0) delete st.burn;
 }
 if ((st.regen || 0) > 0) {
-if (holder === 'player') healPlayer(st.regen, '再生');
+if (holder === 'player') healPlayer(st.regen, 'Regeneration');
 else { holder.hp = Math.min(holder.maxHp, holder.hp + st.regen); fxq('heal', holder.uid, st.regen, '+' + st.regen, '#5ecf9b');}
 st.regen--; if (st.regen <= 0) delete st.regen;
 }
@@ -1368,9 +1368,9 @@ st.regen--; if (st.regen <= 0) delete st.regen;
 function startOfTurnStatuses(holder) {
 var st = holderStatuses(holder);
 if ((st.corrosion || 0) > 0) {
-log('status', (holder === 'player'? '你': holderName(holder)) + '被腐蚀穿盾 ' + st.corrosion + ' 点');
+log('status', (holder === 'player'? 'You': holderName(holder)) + ' corrosion pierced Block for ' + st.corrosion + ' points');
 if (holder === 'player') loseHp(st.corrosion, false);
-else { holder.hp -= st.corrosion; fxq('damage', holder.uid, st.corrosion, '腐蚀 -' + st.corrosion, '#a16deb'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
+else { holder.hp -= st.corrosion; fxq('damage', holder.uid, st.corrosion, 'Corrosion -' + st.corrosion, '#a16deb'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
 st.corrosion--; if (st.corrosion <= 0) delete st.corrosion;
 }
 if ((st.barrier || 0) > 0) {
@@ -1380,9 +1380,9 @@ st.barrier--; if (st.barrier <= 0) delete st.barrier;
 }
 function endTurn() {
 var b = S.battle, r = S.run;
-if (!b || b.over) return { ok: false, reason: '战斗已结束'};
+if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
 b.seq++; b.phaseStartSeq = b.seq;
-log('turn', '—— 结束第 ' + b.turn + ' 回合 ——');
+log('turn', '—— End of Turn ' + b.turn + ' ——');
 endOfTurnStatuses('player');
 if (checkBattleEnd()) return { ok: true};
 // discard hand (retain / ethereal rules)
@@ -1399,7 +1399,7 @@ b.hand = kept;
 if (b.statuses.retain) delete b.statuses.retain;
 // summons act before enemies so guardian block protects this enemy phase
 b.summons.slice().forEach(function (sm) {
-if (sm.atk) { var t = pick(aliveEnemies()); if (t) { log('summon', sm.name + ' 攻击 ' + holderName(t)); dealDamage('player', t, sm.atk, { type: 'direct', color: '#5ecf9b'});}}
+if (sm.atk) { var t = pick(aliveEnemies()); if (t) { log('summon', sm.name + ' attacks ' + holderName(t)); dealDamage('player', t, sm.atk, { type: 'direct', color: '#5ecf9b'});}}
 if (sm.block) gainBlock('player', sm.block, { raw: true});
 triggerRelics('summonTurn', { summon: sm});
 });
@@ -1428,17 +1428,17 @@ startOfTurnStatuses(e);
 if (e.hp <= 0 || b.over) return;
 var m = e.intent || chooseIntent(e);
 if ((e.statuses.stasis || 0) > 0 &&!e.boss) {
-log('enemy', holderName(e) + ' 被静滞，跳过行动');
-fxq('status', e.uid, 1, '静滞', '#79c8f2');
+log('enemy', holderName(e) + ' is in Stasis and skips its action');
+fxq('status', e.uid, 1, 'Stasis', '#f4ce83');
 e.intent = chooseIntent(e);
 return;
 }
 if ((e.statuses.silence || 0) > 0 && ['buff', 'summon', 'curse', 'heal'].indexOf(m.intent) >= 0) {
-log('enemy', holderName(e) + ' 被沉默，能力失效');
+log('enemy', holderName(e) + ' is Silenced; its abilities are disabled');
 e.intent = chooseIntent(e);
 return;
 }
-log('enemy', holderName(e) + '：' + (m.name || intentLabel(m)));
+log('enemy', holderName(e) + ': ' + (m.name || intentLabel(m)));
 fxq('enemyAct', e.uid, 1, m.name || intentLabel(m), '#ea626d'); sfx('enemy');
 switch (m.intent) {
 case 'attack': case 'multi': {
@@ -1449,7 +1449,7 @@ if (b.summons.length && rnd() < 0.25) {
 var sm = pick(b.summons);
 sm.hp -= m.dmg || 0;
 fxq('damage', 'player', m.dmg || 0, sm.name + ' -' + (m.dmg || 0), '#ea626d');
-if (sm.hp <= 0) { b.summons.splice(b.summons.indexOf(sm), 1); log('summon', sm.name + ' 消散了');}
+if (sm.hp <= 0) { b.summons.splice(b.summons.indexOf(sm), 1); log('summon', sm.name + ' faded away');}
 } else {
 dealDamage(e, 'player', m.dmg || 0, { type: 'attack'});
 }
@@ -1482,15 +1482,15 @@ var minion = makeEnemy(def, 'normal', false);
 minion.hp = minion.maxHp = Math.max(10, Math.round(minion.maxHp * 0.55));
 minion.intent = chooseIntent(minion);
 b.enemies.push(minion);
-log('enemy', holderName(e) + ' 召唤了 ' + holderName(minion));
+log('enemy', holderName(e) + ' summoned ' + holderName(minion));
 fxq('summon', minion.uid, 1, holderName(minion), '#a16deb');
 }
 break;
 }
 case 'charge':
 e.charge = m.dmg || (16 + r.chapter * 5);
-log('enemy', holderName(e) + ' 正在蓄力（下回合 ' + e.charge + ' 点重击）');
-fxq('charge', e.uid, e.charge, '蓄力 ' + e.charge, '#ffd166');
+log('enemy', holderName(e) + ' is charging (next turn: ' + e.charge + '-damage heavy strike)');
+fxq('charge', e.uid, e.charge, 'Charging ' + e.charge, '#ffd166');
 break;
 case 'heal': {
 var allies = aliveEnemies().sort(function (x, y) { return x.hp / x.maxHp - y.hp / y.maxHp;});
@@ -1515,7 +1515,7 @@ var inst = { uid: uid(), id: id, up: false, costMod: 0};
 if (to === 'hand') { if (b.hand.length < 10) b.hand.push(inst); else b.discard.push(inst);}
 else if (to === 'draw') b.draw.splice(Math.floor(rnd() * (b.draw.length + 1)), 0, inst);
 else b.discard.push(inst);
-log('card', '加入' + (to === 'hand'? '手牌': to === 'draw'? '抽牌堆': '弃牌堆'));
+log('card', 'Added to ' + (to === 'hand'? 'Hand': to === 'draw'? 'Draw pile': 'Discard pile'));
 }
 function startPlayerTurn() {
 var b = S.battle, r = S.run;
@@ -1543,23 +1543,23 @@ triggerRelics('turnStart', { turn: b.turn});
 var drawN = 5 + (hasPower('midnight_oath')? 1: 0) + (b.statuses.haste || 0);
 if (b.statuses.haste) delete b.statuses.haste;
 drawCards(drawN);
-log('turn', '—— 第 ' + b.turn + ' 回合 ——');
-fxq('turn', 'player', b.turn, '第 ' + b.turn + ' 回合', '#e5c98a'); sfx('turn');
+log('turn', '—— Turn ' + b.turn + ' ——');
+fxq('turn', 'player', b.turn, 'Turn ' + b.turn + ' ', '#e5c98a'); sfx('turn');
 }
 function checkBattleEnd() {
 var b = S.battle, r = S.run;
 if (!b || b.over) return!!(b && b.over);
 if (r.hp <= 0) {
 r.hp = 0; b.over = 'lose';
-log('battle', '缚星者倒下了……');
-fxq('lose', 'player', 1, '败北', '#ea626d'); sfx('lose');
+log('battle', 'The Starbinder has fallen…');
+fxq('lose', 'player', 1, 'Defeat', '#ea626d'); sfx('lose');
 finishRun(false);
 return true;
 }
 if (aliveEnemies().length === 0) {
 b.over = 'win';
-log('battle', '战斗胜利！');
-fxq('win', 'player', 1, '胜利', '#ffd166'); sfx('win');
+log('battle', 'Combat won!');
+fxq('win', 'player', 1, 'Victory', '#ffd166'); sfx('win');
 r.stats.wins++; metaStat('battlesWon');
 if ((b.flags.hpLostThisBattle || 0) === 0) { r.stats.flawless++; bumpObjective('flawless'); metaStat('flawlessWins');}
 if (r.hp === 1) metaStat('oneHpWins');
@@ -1596,24 +1596,24 @@ return { nodeType: nodeType, gold: gold, cards: cards, relicChoices: relicChoice
 claimed: { gold: false, card: false, relic: false, potion: false}, chapter: ch};
 }
 function claimRewardGold() {
-var rw = S.reward; if (!rw || rw.claimed.gold) return { ok: false, reason: '已领取'};
-rw.claimed.gold = true; gainGold(rw.gold, '战利品'); saveRun(); return { ok: true};
+var rw = S.reward; if (!rw || rw.claimed.gold) return { ok: false, reason: 'Claimed'};
+rw.claimed.gold = true; gainGold(rw.gold, 'Loot'); saveRun(); return { ok: true};
 }
 function takeRewardCard(id) {
-var rw = S.reward; if (!rw || rw.claimed.card) return { ok: false, reason: '已选择'};
+var rw = S.reward; if (!rw || rw.claimed.card) return { ok: false, reason: 'Selected'};
 rw.claimed.card = true;
 if (id) addCardToDeck(id);
 saveRun(); return { ok: true};
 }
 function takeRewardRelic(id) {
-var rw = S.reward; if (!rw || rw.claimed.relic) return { ok: false, reason: '已选择'};
+var rw = S.reward; if (!rw || rw.claimed.relic) return { ok: false, reason: 'Selected'};
 rw.claimed.relic = true;
 if (id) gainRelic(id);
 saveRun(); return { ok: true};
 }
 function claimRewardPotion() {
-var rw = S.reward; if (!rw || rw.claimed.potion ||!rw.potion) return { ok: false, reason: '无药剂'};
-if (!gainPotion(rw.potion)) return { ok: false, reason: '药剂栏已满'};
+var rw = S.reward; if (!rw || rw.claimed.potion ||!rw.potion) return { ok: false, reason: 'No potion'};
+if (!gainPotion(rw.potion)) return { ok: false, reason: 'Potion slots full'};
 rw.claimed.potion = true; saveRun(); return { ok: true};
 }
 function skipReward() { return finishReward();}
@@ -1633,13 +1633,13 @@ return { ok: true};
 function nextChapter() {
 var r = S.run;
 r.chapter = Math.min(3, r.chapter + 1);
-healPlayer(Math.round(r.maxHp * 0.25), '章节休整');
+healPlayer(Math.round(r.maxHp * 0.25), 'Chapter Respite');
 r.map = genMap(r.chapter);
 S.screen = 'map';
 updateGrowth(true);
-chronicle('抵达第 ' + (r.chapter + 1) + ' 章');
+chronicle('Reached Chapter ' + (r.chapter + 1) + ' ');
 triggerRelics('chapterStart', {});
-fxq('chapter', 'player', r.chapter + 1, '第 ' + (r.chapter + 1) + ' 章', '#e5c98a');
+fxq('chapter', 'player', r.chapter + 1, 'Turn ' + (r.chapter + 1) + ' ', '#e5c98a');
 checkAchievements(); saveRun();
 return r.chapter;
 }
@@ -1682,91 +1682,91 @@ return true;
 }
 function buy(kind, idx) {
 var shop = S.shop, r = S.run;
-if (!shop) return { ok: false, reason: '不在商店中'};
+if (!shop) return { ok: false, reason: 'Not in a shop'};
 var key = kind + ':' + idx;
-if (shop.sold[key]) return { ok: false, reason: '已售罄'};
+if (shop.sold[key]) return { ok: false, reason: 'Sold out'};
 var price = shop.prices[key];
-if (price == null) return { ok: false, reason: '商品不存在'};
-if (r.gold < price) { sfx('denied'); return { ok: false, reason: '金币不足'};}
-if (kind === 'potion' && r.potions.length >= (r.potionSlots || 3)) return { ok: false, reason: '药剂栏已满'};
+if (price == null) return { ok: false, reason: 'Item does not exist'};
+if (r.gold < price) { sfx('denied'); return { ok: false, reason: 'Not enough gold'};}
+if (kind === 'potion' && r.potions.length >= (r.potionSlots || 3)) return { ok: false, reason: 'Potion slots full'};
 spendGold(price, true); shop.sold[key] = true;
 if (kind === 'card') addCardToDeck(shop.cards[idx]);
 else if (kind === 'relic') gainRelic(shop.relics[idx]);
 else if (kind === 'potion') gainPotion(shop.potions[idx]);
-else return { ok: false, reason: '未知商品'};
-chronicle('商店购买（-' + price + ' 金币）'); sfx('buy');
+else return { ok: false, reason: 'Unknown item'};
+chronicle('Shop purchase (-' + price + ' gold)'); sfx('buy');
 checkAchievements(); saveRun();
 return { ok: true, price: price};
 }
 function shopService(service, cardUid) {
 var shop = S.shop, r = S.run;
-if (!shop) return { ok: false, reason: '不在商店中'};
+if (!shop) return { ok: false, reason: 'Not in a shop'};
 if (service === 'reroll') {
 var cost = 25 + r.rerollCount * 15;
-if (shop.rerollsLeft <= 0) return { ok: false, reason: '重掷次数已用完'};
-if (!spendGold(cost, true)) return { ok: false, reason: '金币不足'};
+if (shop.rerollsLeft <= 0) return { ok: false, reason: 'No rerolls left'};
+if (!spendGold(cost, true)) return { ok: false, reason: 'Not enough gold'};
 r.rerollCount++;
 var fresh = genShop(shop.kind); fresh.rerollsLeft = shop.rerollsLeft - 1;
 S.shop = fresh; saveRun();
 return { ok: true, price: cost};
 }
 if (service === 'remove') {
-if (r.gold < shop.removePrice) return { ok: false, reason: '金币不足'};
+if (r.gold < shop.removePrice) return { ok: false, reason: 'Not enough gold'};
 var res = removeCard(cardUid); if (!res.ok) return res;
 spendGold(shop.removePrice, true); r.removeCount++;
 shop.removePrice = Math.round((60 + r.removeCount * 25) * scaling().price * (1 - shopDiscount()));
 saveRun(); return { ok: true};
 }
 if (service === 'upgrade') {
-if (r.gold < shop.upgradePrice) return { ok: false, reason: '金币不足'};
+if (r.gold < shop.upgradePrice) return { ok: false, reason: 'Not enough gold'};
 var res2 = upgradeCard(cardUid); if (!res2.ok) return res2;
 spendGold(shop.upgradePrice, true); saveRun(); return { ok: true};
 }
 if (service === 'transform') {
-if (r.gold < shop.transformPrice) return { ok: false, reason: '金币不足'};
+if (r.gold < shop.transformPrice) return { ok: false, reason: 'Not enough gold'};
 var inst = r.deck.filter(function (c) { return c.uid === cardUid;})[0];
-if (!inst) return { ok: false, reason: '卡牌不在牌组中'};
+if (!inst) return { ok: false, reason: 'Card is not in your deck'};
 var replacement = pick(rewardPool());
-if (!replacement) return { ok: false, reason: '无可转化卡牌'};
+if (!replacement) return { ok: false, reason: 'No card available to transform'};
 spendGold(shop.transformPrice, true);
 inst.id = replacement.id; inst.up = false;
-chronicle('卡牌转化：' + (replacement.cn || replacement.name));
+chronicle('Card transformed: ' + (replacement.cn || replacement.name));
 saveRun(); return { ok: true, card: replacement.id};
 }
-return { ok: false, reason: '未知服务'};
+return { ok: false, reason: 'Unknown service'};
 }
 function campAction(action, cardUid) {
 var r = S.run, p = S.pending;
-if (!p || p.kind!== 'camp') return { ok: false, reason: '不在营地'};
-if (p.used) return { ok: false, reason: '营地行动已用完'};
+if (!p || p.kind!== 'camp') return { ok: false, reason: 'Not at a campsite'};
+if (p.used) return { ok: false, reason: 'No campsite actions left'};
 var result = { ok: true, action: action};
 if (action === 'rest') {
 var bonus = 0;
 arr(r.relics).forEach(function (id) { var d = relicDefOf(id); if (d && d.trigger === 'restHeal' && d.params) bonus += d.params.heal || d.params.amount || 0;});
 var amount = Math.round(r.maxHp * 0.3 * scaling().rest) + bonus;
-result.healed = healPlayer(amount, '营地休息'); r.stats.rests++;
+result.healed = healPlayer(amount, 'Rested at camp'); r.stats.rests++;
 triggerRelics('restHeal', {});
 } else if (action === 'smith') {
 var res = upgradeCard(cardUid); if (!res.ok) return res;
 } else if (action === 'meditate') {
 r.nextBattleBuff = { block: 12, strength: 1, draw: 1};
-result.text = '下场战斗：+12 护盾、+1 力量、多抽1张';
+result.text = 'Next battle: +12 Block, +1 Strength, draw 1 extra card';
 } else if (action === 'purify') {
 var curse = r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.type === 'curse';})[0];
-if (!curse) return { ok: false, reason: '牌组中没有诅咒牌'};
-removeCard(curse.uid); result.text = '净化了一张诅咒牌';
+if (!curse) return { ok: false, reason: 'No Curse cards in your deck'};
+removeCard(curse.uid); result.text = 'Cleansed a Curse card';
 } else if (action === 'study') {
 var id = rollRewardCards(1, 2)[0];
 if (id) { addCardToDeck(id); result.card = id;}
 } else if (action === 'brew') {
 var pid = randomPotionId();
-if (!pid ||!gainPotion(pid)) return { ok: false, reason: '药剂栏已满'};
+if (!pid ||!gainPotion(pid)) return { ok: false, reason: 'Potion slots full'};
 result.potion = pid;
 } else if (action === 'scout') {
 r.map.nodes.forEach(function (n) { n.revealed = true;});
-result.text = '地图全部揭示';
-} else return { ok: false, reason: '未知营地行动'};
-p.used = true; chronicle('营地：' + action);
+result.text = 'Entire map revealed';
+} else return { ok: false, reason: 'Unknown campsite action'};
+p.used = true; chronicle('Campsite: ' + action);
 checkAchievements(); saveRun();
 return result;
 }
@@ -1791,65 +1791,65 @@ function applyRunFx(f, why) {
 var r = S.run, out = [];
 if (!f ||!f.k) return out;
 switch (f.k) {
-case 'heal': out.push('回复 ' + healPlayer(f.n || 0, why) + ' 点生命'); break;
-case 'gold': out.push('金币 ' + (gainGold(f.n || 0) >= 0? '+': '') + (f.n || 0)); break;
+case 'heal': out.push('Restored ' + healPlayer(f.n || 0, why) + ' HP'); break;
+case 'gold': out.push('Gold ' + (gainGold(f.n || 0) >= 0? '+': '') + (f.n || 0)); break;
 case 'goldRisk': {
 var win = rnd() < (f.chance!= null? f.chance: 0.5);
-if (win) { gainGold(f.win || f.n || 80); out.push('命运眷顾：+' + (f.win || f.n || 80) + ' 金币');}
-else { var lost = Math.min(r.gold, f.lose || 40); r.gold -= lost; out.push('命运无情：-' + lost + ' 金币');}
+if (win) { gainGold(f.win || f.n || 80); out.push('Fortune smiles: +' + (f.win || f.n || 80) + ' gold');}
+else { var lost = Math.min(r.gold, f.lose || 40); r.gold -= lost; out.push('Fortune frowns: -' + lost + ' gold');}
 break;
 }
-case 'cardReward': { var id = f.id || rollRewardCards(1, f.bonus || 1)[0]; if (id) { addCardToDeck(id); out.push('获得卡牌');} break;}
-case 'relic': { var rid = f.id || randomRelicId(!!f.boss); if (rid && gainRelic(rid)) out.push('获得遗物'); else { gainGold(50); out.push('遗物化作 50 金币');} break;}
-case 'potion': { var pid = f.id || randomPotionId(); if (pid && gainPotion(pid)) out.push('获得药剂'); else out.push('药剂栏已满'); break;}
-case 'curse': { var cid = f.id || curseCardId(); if (cid) { addCardToDeck(cid); triggerRelics('curseGained', {}); out.push('诅咒缠身：加入牌组');} break;}
+case 'cardReward': { var id = f.id || rollRewardCards(1, f.bonus || 1)[0]; if (id) { addCardToDeck(id); out.push('Gained a card');} break;}
+case 'relic': { var rid = f.id || randomRelicId(!!f.boss); if (rid && gainRelic(rid)) out.push('Gained a relic'); else { gainGold(50); out.push('Relic converted into 50 gold');} break;}
+case 'potion': { var pid = f.id || randomPotionId(); if (pid && gainPotion(pid)) out.push('Gained a potion'); else out.push('Potion slots full'); break;}
+case 'curse': { var cid = f.id || curseCardId(); if (cid) { addCardToDeck(cid); triggerRelics('curseGained', {}); out.push('Cursed: added to your deck');} break;}
 case 'upgrade': {
 var cands = r.deck.filter(function (c) { return!c.up;});
 var c = f.uid? r.deck.filter(function (x) { return x.uid === f.uid;})[0]: pick(cands);
-if (c && upgradeCard(c.uid).ok) out.push('升级了');
+if (c && upgradeCard(c.uid).ok) out.push('Upgraded');
 break;
 }
 case 'remove': {
 var target = f.uid? r.deck.filter(function (x) { return x.uid === f.uid;})[0]
 : pick(r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.rarity === 'starter';})) || pick(r.deck);
-if (target && removeCard(target.uid).ok) out.push('移除了');
+if (target && removeCard(target.uid).ok) out.push('Removed');
 break;
 }
-case 'maxHp': r.maxHp += f.n || 0; if ((f.n || 0) > 0) r.hp += f.n; r.hp = Math.min(r.hp, r.maxHp); out.push('最大生命 ' + ((f.n || 0) >= 0? '+': '') + (f.n || 0)); break;
-case 'damage': r.hp -= f.n || 0; out.push('失去 ' + (f.n || 0) + ' 点生命'); if (r.hp <= 0) { r.hp = 0; finishRun(false);} break;
-case 'blessing': r.nextBattleBuff = { block: f.block || 10, strength: f.strength || 0, energy: f.energy || 0, draw: f.draw || 0}; out.push('获得星辰祝福（下场战斗生效）'); break;
-case 'constellation': r.pendingConstellation = arr(f.attrs).slice(0, 2); out.push('下场战斗星轨预置'); break;
-case 'potionSlot': r.potionSlots = (r.potionSlots || 3) + 1; out.push('药剂栏 +1'); break;
-default: out.push('神秘力量涌动');
+case 'maxHp': r.maxHp += f.n || 0; if ((f.n || 0) > 0) r.hp += f.n; r.hp = Math.min(r.hp, r.maxHp); out.push('Max HP ' + ((f.n || 0) >= 0? '+': '') + (f.n || 0)); break;
+case 'damage': r.hp -= f.n || 0; out.push('Lost ' + (f.n || 0) + ' HP'); if (r.hp <= 0) { r.hp = 0; finishRun(false);} break;
+case 'blessing': r.nextBattleBuff = { block: f.block || 10, strength: f.strength || 0, energy: f.energy || 0, draw: f.draw || 0}; out.push('Gained a Stellar Blessing (takes effect next battle)'); break;
+case 'constellation': r.pendingConstellation = arr(f.attrs).slice(0, 2); out.push('Astral Track preset for next battle'); break;
+case 'potionSlot': r.potionSlots = (r.potionSlots || 3) + 1; out.push('Potion slots +1'); break;
+default: out.push('A mysterious power surges');
 }
 return out;
 }
 function chooseEvent(idx) {
 var ev = S.event, r = S.run;
-if (!ev || ev.resolved) return { ok: false, reason: '事件已结束'};
+if (!ev || ev.resolved) return { ok: false, reason: 'Event has ended'};
 var def = byId(D().events, ev.defId);
 var choice = def && arr(def.choices)[idx];
-if (!choice) return { ok: false, reason: '选项不存在'};
-if (choice.costGold && r.gold < choice.costGold) return { ok: false, reason: '金币不足'};
+if (!choice) return { ok: false, reason: 'Option does not exist'};
+if (choice.costGold && r.gold < choice.costGold) return { ok: false, reason: 'Not enough gold'};
 if (choice.costGold) spendGold(choice.costGold);
 var texts = [];
 arr(choice.fx).forEach(function (f) { texts = texts.concat(applyRunFx(f, def.cn || def.name));});
 ev.resolved = true;
-ev.result = texts.join('；') || choice.result || '星辰沉默不语。';
+ev.result = texts.join('; ') || choice.result || 'The stars remain silent.';
 r.eventsSeen.push(def.id); r.stats.events++;
 metaSet('eventsDone', def.id);
-chronicle('事件：' + ev.result);
+chronicle('Event: ' + ev.result);
 sfx('event'); checkAchievements(); saveRun();
 return { ok: true, result: ev.result};
 }
 function openTreasure() {
 var p = S.pending, r = S.run;
-if (!p || p.kind!== 'treasure') return { ok: false, reason: '没有宝箱'};
-if (p.opened) return { ok: false, reason: '宝箱已开启'};
+if (!p || p.kind!== 'treasure') return { ok: false, reason: 'No treasure chest'};
+if (p.opened) return { ok: false, reason: 'Chest already opened'};
 p.opened = true;
 var tier = p.tier || 'normal';
 var gold = tier === 'legend'? ri(90, 140): tier === 'fine'? ri(50, 85): ri(25, 50);
-gainGold(gold, '宝箱');
+gainGold(gold, 'Treasure Chest');
 var rid = randomRelicId(tier === 'legend');
 var gotRelic = rid? gainRelic(rid): false;
 var pid = rnd() < 0.6? randomPotionId(): null;
@@ -1860,45 +1860,45 @@ return { ok: true, result: p.result};
 }
 function specialAction(action, arg) {
 var p = S.pending, r = S.run;
-if (!p) return { ok: false, reason: '不在特殊房间'};
-if (p.used) return { ok: false, reason: '已经使用过了'};
+if (!p) return { ok: false, reason: 'Not in a special room'};
+if (p.used) return { ok: false, reason: 'Already used'};
 var out = { ok: true, action: action};
 if (p.kind === 'forge') {
 if (action === 'upgrade') { var res = upgradeCard(arg); if (!res.ok) return res;}
 else if (action === 'transform') {
 var inst = r.deck.filter(function (c) { return c.uid === arg;})[0];
-if (!inst) return { ok: false, reason: '卡牌不在牌组中'};
-var rep = pick(rewardPool()); if (!rep) return { ok: false, reason: '无可转化卡牌'};
+if (!inst) return { ok: false, reason: 'Card is not in your deck'};
+var rep = pick(rewardPool()); if (!rep) return { ok: false, reason: 'No card available to transform'};
 inst.id = rep.id; inst.up = false; out.card = rep.id;
 } else if (action === 'copy') {
 var src = r.deck.filter(function (c) { return c.uid === arg;})[0];
-if (!src) return { ok: false, reason: '卡牌不在牌组中'};
+if (!src) return { ok: false, reason: 'Card is not in your deck'};
 addCardToDeck(src.id, src.up); out.card = src.id;
-} else return { ok: false, reason: '未知铁匠行动'};
+} else return { ok: false, reason: 'Unknown smith action'};
 } else if (p.kind === 'shrine') {
 if (action === 'purify') {
 var curse = r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.type === 'curse';})[0];
-if (!curse) return { ok: false, reason: '牌组中没有诅咒牌'};
-removeCard(curse.uid); out.text = '诅咒被净化';
-} else if (action === 'bless') { out.text = applyRunFx({ k: 'blessing', block: 14, strength: 1}, '神殿').join('；');}
+if (!curse) return { ok: false, reason: 'No Curse cards in your deck'};
+removeCard(curse.uid); out.text = 'Curse cleansed';
+} else if (action === 'bless') { out.text = applyRunFx({ k: 'blessing', block: 14, strength: 1}, 'Temple').join('; ');}
 else if (action === 'risk') {
-out.text = applyRunFx({ k: 'damage', n: 8}, '神殿').concat(applyRunFx({ k: 'relic', boss: true}, '神殿')).join('；');
-} else return { ok: false, reason: '未知神殿行动'};
+out.text = applyRunFx({ k: 'damage', n: 8}, 'Temple').concat(applyRunFx({ k: 'relic', boss: true}, 'Temple')).join('; ');
+} else return { ok: false, reason: 'Unknown temple action'};
 } else if (p.kind === 'observatory') {
 if (action === 'constellation') {
 var attrs = ATTRS.filter(function (a) { return a === arg;});
 r.pendingConstellation = [attrs[0] || 'astral', attrs[0] || 'astral'];
-out.text = '下场战斗星轨预置两格';
+out.text = 'Preset two Astral Track slots for next battle';
 } else if (action === 'reveal') {
 r.map.nodes.forEach(function (n) { n.revealed = true;});
-out.text = '星图全部揭示';
+out.text = 'Entire star chart revealed';
 } else if (action === 'card') {
 var astral = rewardPool().filter(function (k) { return k.attr === 'astral';});
 var chosen = pick(astral) || pick(rewardPool());
 if (chosen) { addCardToDeck(chosen.id); out.card = chosen.id;}
-} else return { ok: false, reason: '未知观测行动'};
-} else return { ok: false, reason: '此房间无特殊行动'};
-p.used = true; chronicle('特殊房间：' + action);
+} else return { ok: false, reason: 'Unknown observatory action'};
+} else return { ok: false, reason: 'No special action in this room'};
+p.used = true; chronicle('Special room: ' + action);
 checkAchievements(); saveRun();
 return out;
 }
@@ -1964,7 +1964,7 @@ enemies_seen: Object.keys(st.enemiesSeen || {}).length, completionist: Object.ke
 relics_found: Object.keys(st.relicsFound || {}).length, relic_scholar: Object.keys(st.relicsFound || {}).length,
 max_ascension_win: st.maxAscensionWin || 0, ascendant: st.maxAscensionWin || 0, beyond_heaven: st.maxAscensionWin || 0,
 small_deck_wins: st.smallDeckWins || 0, big_deck_wins: st.bigDeckWins || 0, frugal_wins: st.frugalWins || 0,
-/* data.js cond 字符串键（§28 成就40） */
+/* data.js cond string keys (40 achievements) */
 battlesWon: st.battlesWon || 0, flawlessBattles: st.flawlessWins || 0, oneHpWins: st.oneHpWins || 0,
 distinctCards: Object.keys(st.cardsCollected || {}).length,
 relicsInRun: r? Math.max(0, r.relics.length - 1): 0, goldSpent: st.goldSpent || 0,
@@ -2016,7 +2016,7 @@ var p = achievementProgress(def);
 if (p.done) {
 S.meta.achievements[def.id] = new Date().toISOString();
 newly.push(def.id);
-fxq('achievement', 'player', 1, '成就：' + (def.cn || def.name || def.id), '#ffd166');
+fxq('achievement', 'player', 1, 'Achievement: ' + (def.cn || def.name || def.id), '#ffd166');
 sfx('achievement');
 }
 });
@@ -2039,28 +2039,28 @@ if (inst.up) out.upgraded++;
 });
 out.avgCost = out.total? Math.round((costSum / out.total) * 100) / 100: 0;
 var tagRules = [
-['盾击流', (out.types.skill || 0) >= 6], ['太阳共鸣', (out.attrs.solar || 0) >= 5],
-['月亮共鸣', (out.attrs.lunar || 0) >= 5], ['虚空腐蚀', (out.attrs.void || 0) >= 5],
-['自然生长', (out.attrs.nature || 0) >= 5], ['星灵谐律', (out.attrs.astral || 0) >= 4],
-['持续能力', (out.types.power || 0) + (out.types.ritual || 0) >= 3], ['仪式流', (out.types.ritual || 0) >= 1], ['召唤流', (out.types.summon || 0) >= 1],
-['低费连锁', out.avgCost > 0 && out.avgCost <= 0.9], ['重型爆发', out.avgCost >= 1.6],
-['精简牌组', out.total > 0 && out.total <= 14], ['万能星轨', (out.attrs.wild || 0) >= 1]
+['Shield Bash', (out.types.skill || 0) >= 6], ['Solar Resonance', (out.attrs.solar || 0) >= 5],
+['Lunar Resonance', (out.attrs.lunar || 0) >= 5], ['Void Corrosion', (out.attrs.void || 0) >= 5],
+['Natural Growth', (out.attrs.nature || 0) >= 5], ['Starspirit Harmony', (out.attrs.astral || 0) >= 4],
+['Power', (out.types.power || 0) + (out.types.ritual || 0) >= 3], ['Ritual', (out.types.ritual || 0) >= 1], ['Summoner', (out.types.summon || 0) >= 1],
+['Low-Cost Chain', out.avgCost > 0 && out.avgCost <= 0.9], ['Heavy Burst', out.avgCost >= 1.6],
+['Lean Deck', out.total > 0 && out.total <= 14], ['Universal Astral Track', (out.attrs.wild || 0) >= 1]
 ];
 out.tags = tagRules.filter(function (t) { return t[1];}).map(function (t) { return t[0];});
-if (!out.tags.length) out.tags.push('均衡构筑');
+if (!out.tags.length) out.tags.push('Balanced Build');
 return out;
 }
 function tacticalHints() {
 var b = S.battle, r = S.run, hints = [];
 if (!b || b.over) return hints;
 var sum = intentSummary();
-if (sum.afterBlock > 0) hints.push('护盾不足：预计仍受 ' + sum.afterBlock + ' 点伤害');
-else if (sum.total > 0) hints.push('当前护盾可完全抵挡本回合攻击');
+if (sum.afterBlock > 0) hints.push('Not enough Block: expected to still take ' + sum.afterBlock + ' damage');
+else if (sum.total > 0) hints.push('Current Block can fully absorb this turn\'s attacks');
 aliveEnemies().forEach(function (e) {
-if (e.intent && (e.intent.hits || 1) > 1) hints.push(holderName(e) + ' 准备多段攻击 ' + e.intent.dmg + '×' + e.intent.hits);
-if (e.charge > 0) hints.push(holderName(e) + ' 正在蓄力，下回合重击 ' + e.charge);
-if ((e.statuses.vulnerable || 0) > 0) hints.push(holderName(e) + ' 处于易伤，攻击收益 +50%');
-if ((e.statuses.corrosion || 0) > 0) hints.push(holderName(e) + ' 腐蚀中，回合开始穿盾 ' + e.statuses.corrosion);
+if (e.intent && (e.intent.hits || 1) > 1) hints.push(holderName(e) + ' is preparing a multi-attack ' + e.intent.dmg + '×' + e.intent.hits);
+if (e.charge > 0) hints.push(holderName(e) + ' is charging; next turn heavy strike ' + e.charge);
+if ((e.statuses.vulnerable || 0) > 0) hints.push(holderName(e) + ' is Vulnerable; attacks against it gain +50%');
+if ((e.statuses.corrosion || 0) > 0) hints.push(holderName(e) + ' is Corroded; at turn start, pierces Block for ' + e.statuses.corrosion);
 });
 if (b.constellation.length === 2) {
 var seen = {};
@@ -2069,7 +2069,7 @@ var def = cardDef(inst);
 if (def && ATTRS.indexOf(def.attr) >= 0 &&!seen[def.attr]) {
 seen[def.attr] = true;
 var res = previewResonance(def.attr);
-if (res) hints.push('打出' + def.attr + '属性牌可触发');
+if (res) hints.push('Playing a ' + def.attr + ' card can trigger it');
 }
 });
 }
@@ -2078,9 +2078,9 @@ var bestDmg = 0;
 b.hand.forEach(function (inst) {
 if (canPlay(inst).ok) cardFx(inst).forEach(function (f) { if (f.k === 'dmg') bestDmg = Math.max(bestDmg, f.n * (f.hits || 1));});
 });
-if (lowest && bestDmg >= lowest.hp + lowest.block) hints.push('本回合可击溃 ' + holderName(lowest));
-if (r.hp <= r.maxHp * 0.3) hints.push('生命危急，优先护盾与治疗');
-if (b.energy > 0 && b.hand.some(function (inst) { return canPlay(inst).ok;})) hints.push('仍有可用能量与可打出的牌');
+if (lowest && bestDmg >= lowest.hp + lowest.block) hints.push('You can defeat this turn: ' + holderName(lowest));
+if (r.hp <= r.maxHp * 0.3) hints.push('HP critical; prioritize Block and healing');
+if (b.energy > 0 && b.hand.some(function (inst) { return canPlay(inst).ok;})) hints.push('You still have Energy and playable cards');
 return hints.slice(0, 6);
 }
 
@@ -2096,7 +2096,8 @@ var r = S.run;
 // a believable mid-run collection, all through real gain functions
 ['solar_trinity_card'].forEach(function () {});
 rollRewardCards(4, 3).forEach(function (id) { addCardToDeck(id);});
-for (var i = 0; i < 4; i++) { var rid = randomRelicId(false); if (rid) gainRelic(rid);}
+var wantRelics = Math.max(0, Math.min(24, (opts.relics | 0) || 4));
+for (var i = 0; i < wantRelics; i++) { var rid = randomRelicId(false); if (rid) gainRelic(rid);}
 for (var j = 0; j < 3; j++) { var pid = randomPotionId(); if (pid) gainPotion(pid);}
 r.gold = 186; r.floor = 5;
 if (opts.growth) { /* screenshot-only: reach growth stage via its real conditions */
@@ -2164,41 +2165,149 @@ if (i === 1) { applyStatus(e, 'corrosion', 3); e.block = 8;}
 e.intent = chooseIntent(e);
 });
 while (b.hand.length < 6) { if (!drawCards(1)) break;}
-log('battle', '星轨将满：再打出一张虚空牌即可触发日蚀');
+log('battle', 'Astral Track nearly full: play another Void card to trigger Eclipse');
 }
-function simulate(seed, turns) {
-var saved = clone({ screen: S.screen, run: S.run, battle: S.battle, shop: S.shop, event: S.event, reward: S.reward, pending: S.pending});
-var savedMeta = clone(S.meta);
-suppressSave = true;
-try {
-var chars = arr(D().chars);
-newRun({ charId: chars[0] && chars[0].id, seed: seed == null? 42: seed});
-startBattle('battle', {});
-var b = S.battle, maxTurns = turns || 30, guard = 0;
-while (b &&!b.over && b.turn <= maxTurns && guard++ < 600) {
+function greedyBattle(maxTurns) {
+var b = S.battle, guard = 0;
+while (b && !b.over && b.turn <= (maxTurns || 40) && guard++ < 800) {
 var acted = true;
-while (acted &&!b.over) {
+while (acted && !b.over) {
 acted = false;
 var bestIdx = -1, bestScore = -1;
 b.hand.forEach(function (inst, i) {
 if (!canPlay(inst).ok) return;
 var def = cardDef(inst);
-var score = cardCost(inst) * 2 + (def.type === 'attack'? 5: (def.type === 'power' || def.type === 'ritual')? 4: 2);
-cardFx(inst).forEach(function (f) { if (f.k === 'dmg') score += f.n * (f.hits || 1); if (f.k === 'block') score += f.n * 0.7;});
-if (score > bestScore) { bestScore = score; bestIdx = i;}
+var score = cardCost(inst) * 2 + (def.type === 'attack' ? 5 : (def.type === 'power' || def.type === 'ritual') ? 4 : 2);
+cardFx(inst).forEach(function (f) { if (f.k === 'dmg') score += f.n * (f.hits || 1); if (f.k === 'block') score += f.n * 0.7; });
+if (score > bestScore) { bestScore = score; bestIdx = i; }
 });
 if (bestIdx >= 0) {
 var def2 = cardDef(b.hand[bestIdx]);
-var target = aliveEnemies().sort(function (x, y) { return x.hp - y.hp;})[0];
-var res = playCard(bestIdx, target && target.uid, def2.attr === 'wild'? 'solar': undefined);
+var target = aliveEnemies().sort(function (x, y) { return x.hp - y.hp; })[0];
+var res = playCard(bestIdx, target && target.uid, def2.attr === 'wild' ? 'solar' : undefined);
 acted = res.ok;
 }
 }
 if (!b.over) endTurn();
 }
+return b;
+}
+function simulate(seed, turns, charId) {
+var saved = clone({ screen: S.screen, run: S.run, battle: S.battle, shop: S.shop, event: S.event, reward: S.reward, pending: S.pending});
+var savedMeta = clone(S.meta);
+suppressSave = true;
+try {
+var chars = arr(D().chars);
+newRun({ charId: charId || (chars[0] && chars[0].id), seed: seed == null? 42: seed});
+startBattle('battle', {});
+var b = greedyBattle(turns || 30);
 return { win: b? b.over === 'win': false, over: b? b.over: null, turns: b? b.turn: 0,
 hp: S.run.hp, dealt: b? b.stats.dealt: 0, taken: b? b.stats.taken: 0,
 resonances: b? b.stats.resonances: 0, played: b? b.stats.played: 0};
+} finally {
+suppressSave = false;
+S.screen = saved.screen; S.run = saved.run; S.battle = saved.battle;
+S.shop = saved.shop; S.event = saved.event; S.reward = saved.reward; S.pending = saved.pending;
+S.meta = savedMeta;
+}
+}
+
+/* Full-run greedy sanity simulation (round 6): walks the real map through
+   battles/rewards/shops/camps/events/treasure/special rooms to the final
+   boss or death. Report-only; makes no balance changes. State is restored. */
+function simulateRun(seed, charId) {
+var saved = clone({ screen: S.screen, run: S.run, battle: S.battle, shop: S.shop, event: S.event, reward: S.reward, pending: S.pending });
+var savedMeta = clone(S.meta);
+suppressSave = true;
+try {
+newRun({ charId: charId || arr(D().chars)[0].id, seed: seed == null ? 42 : seed });
+var guard = 0, stuck = 0;
+while (!S.run.finished && guard++ < 400) {
+var r = S.run;
+if (S.screen === 'battle' && S.battle && !S.battle.over) {
+if (r.hp <= r.maxHp * 0.35 && r.potions.length) usePotion(0, (aliveEnemies()[0] || {}).uid);
+greedyBattle(60);
+if (S.battle && S.battle.over === 'lose') break;
+continue;
+}
+if (S.screen === 'reward' && S.reward) {
+claimRewardGold();
+if (S.reward.relicChoices.length) takeRewardRelic(S.reward.relicChoices[0]);
+if (S.reward.potion) claimRewardPotion();
+var bestCard = null, bestVal = -1;
+arr(S.reward.cards).forEach(function (id) {
+var d = cardDefOf(id); if (!d) return;
+var v = { common: 1, uncommon: 2, rare: 3, legendary: 4 }[d.rarity] || 1;
+if (v > bestVal) { bestVal = v; bestCard = id; }
+});
+if (bestCard && r.deck.length < 30) takeRewardCard(bestCard);
+var fr = finishReward();
+if (fr && fr.victory) break;
+continue;
+}
+if (S.screen === 'shop' && S.shop) {
+var bought = true, shopGuard = 0;
+while (bought && shopGuard++ < 6) {
+bought = false;
+for (var i = 0; i < S.shop.relics.length; i++) {
+if (!S.shop.sold['relic:' + i] && r.gold >= S.shop.prices['relic:' + i]) { bought = buy('relic', i).ok; break; }
+}
+if (!bought) for (var j = 0; j < S.shop.cards.length; j++) {
+var cd = cardDefOf(S.shop.cards[j]);
+if (cd && (cd.rarity === 'rare' || cd.rarity === 'legendary') && !S.shop.sold['card:' + j] && r.gold >= S.shop.prices['card:' + j] + 40) { bought = buy('card', j).ok; break; }
+}
+}
+leaveRoom(); continue;
+}
+if (S.screen === 'event' && S.event) {
+var def = byId(D().events, S.event.defId);
+var idx = 0, bestFx = -1e9;
+arr(def && def.choices).forEach(function (c, ci) {
+if (c.costGold && r.gold < c.costGold) return;
+var v = 0;
+arr(c.fx).forEach(function (f) {
+if (f.k === 'heal') v += (f.n || 0) * 2;
+if (f.k === 'gold') v += (f.n || 0) * 0.3;
+if (f.k === 'relic') v += 60;
+if (f.k === 'cardReward' || f.k === 'upgrade' || f.k === 'remove') v += 25;
+if (f.k === 'damage') v -= (f.n || 0) * 3;
+if (f.k === 'curse') v -= 40;
+if (f.k === 'maxHp') v += (f.n || 0) * 2;
+});
+if (v > bestFx) { bestFx = v; idx = ci; }
+});
+chooseEvent(idx); leaveRoom(); continue;
+}
+if (S.pending && S.pending.kind === 'camp') {
+if (r.hp <= r.maxHp * 0.65) campAction('rest');
+else {
+var up = r.deck.filter(function (c) { return !c.up; })[0];
+if (!up || !campAction('smith', up.uid).ok) campAction('rest');
+}
+leaveRoom(); continue;
+}
+if (S.pending && S.pending.kind === 'treasure') { openTreasure(); leaveRoom(); continue; }
+if (S.pending && (S.pending.kind === 'forge' || S.pending.kind === 'shrine' || S.pending.kind === 'observatory')) {
+var act = S.pending.kind === 'forge' ? 'upgrade' : S.pending.kind === 'shrine' ? 'bless' : 'card';
+var arg = S.pending.kind === 'forge' ? (r.deck.filter(function (c) { return !c.up; })[0] || {}).uid : undefined;
+if (!specialAction(act, arg).ok) S.pending.used = true;
+leaveRoom(); continue;
+}
+var avail = availableNodes();
+if (!avail.length) { stuck++; break; }
+var hpFrac = r.hp / r.maxHp;
+var pref = hpFrac <= 0.45
+? ['camp', 'treasure', 'shop', 'alchemy', 'event', 'shrine', 'observatory', 'forge', 'battle', 'hidden', 'elite', 'rift', 'boss']
+: ['treasure', 'elite', 'shop', 'alchemy', 'event', 'forge', 'shrine', 'observatory', 'battle', 'camp', 'hidden', 'rift', 'boss'];
+avail.sort(function (a, b) { return pref.indexOf(a.type) - pref.indexOf(b.type); });
+if (!enterNode(avail[0].id).ok) { stuck++; break; }
+}
+var run = S.run;
+return { win: !!(run.finished && S.screen === 'victory'), finished: !!run.finished,
+chapter: run.chapter + 1, floor: run.floor, hp: run.hp, maxHp: run.maxHp,
+deck: run.deck.length, relics: run.relics.length, gold: run.gold,
+wins: run.stats.wins, elites: run.stats.elites, bosses: run.stats.bosses,
+resonances: run.stats.resonances, stuck: stuck, guard: guard };
 } finally {
 suppressSave = false;
 S.screen = saved.screen; S.run = saved.run; S.battle = saved.battle;
@@ -2229,7 +2338,7 @@ nextChapter: nextChapter, finishRun: finishRun, checkAchievements: checkAchievem
 achievementProgress: achievementProgress, buildStats: buildStats,
 growthStage: function () { return updateGrowth(false); }, updateGrowth: updateGrowth,
 tacticalHints: tacticalHints, intentSummary: intentSummary,
-shotSetup: shotSetup, simulate: simulate,
+shotSetup: shotSetup, simulate: simulate, simulateRun: simulateRun,
 // helpers UI may use for tooltips / previews
 charCls: charCls, scaling: scaling, aliveEnemies: aliveEnemies, enemyByUid: enemyByUid,
 rewardPool: rewardPool, rollRewardCards: rollRewardCards
