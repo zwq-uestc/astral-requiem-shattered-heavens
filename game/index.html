@@ -21,7 +21,21 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app" aria-label="ASTRAL REQUIEM game"></div>
+<!-- A-554/A-555: first paint is a star-orbit placeholder, never a
+     blank page; ui.js replaces it on first render. -->
+<div id="app" aria-label="ASTRAL REQUIEM game">
+ <div class="boot-load" role="status" aria-label="Loading ASTRAL REQUIEM">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+   <ellipse cx="60" cy="60" rx="52" ry="20" fill="none" stroke="#c69a50" stroke-width="2" transform="rotate(-18 60 60)"/>
+   <ellipse cx="60" cy="60" rx="38" ry="14" fill="none" stroke="#87673d" stroke-width="1.6" transform="rotate(24 60 60)"/>
+   <path d="M60 26 L66 54 L94 60 L66 66 L60 94 L54 66 L26 60 L54 54 Z" fill="#f4ce83" stroke="#8a5a1d" stroke-width="2"/>
+   <circle cx="60" cy="60" r="5" fill="#f0e4cc"/>
+  </svg>
+  <b>ASTRAL REQUIEM</b><span>Realigning the star tracks…</span>
+ </div>
+</div>
+<noscript><div style="padding:40px;text-align:center;color:#f0e4cc;background:#211218;font-family:Georgia,serif">
+ <h1>ASTRAL REQUIEM</h1><p>This game needs JavaScript enabled to play.</p></div></noscript>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 <div id="tooltip" role="tooltip"></div>
