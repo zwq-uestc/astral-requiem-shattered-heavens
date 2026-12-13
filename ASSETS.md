@@ -47,7 +47,7 @@ instance, so dozens of figures can share one screen without collisions.
 
 | Category | Count | Notes |
 |---|---:|---|
-| Procedural SFX | 37 | Click, hover, card play/draw/discard/exhaust, hits, block, heal, gold, relic, potion, resonance (normal + rare), boss phase, victory/defeat, … all synthesized, no samples |
+| Procedural SFX | 65 | Click, hover, card play/draw/discard/exhaust, hits, block, heal, gold, relic, potion, resonance (normal + rare), boss phase, victory/defeat, … all synthesized, no samples |
 | Generative music | 1 engine, 4 chapter modes + boss variant | Modal ambient loop that changes scale/tempo per chapter; boss fights add percussion and raise tempo. (Audio is the lowest-priority system by design; this exceeds the agreed fallback of 1 ambient track + ~10–14 SFX.) |
 
 ## Data-driven content (`game/src/data.js`, API `AR.DATA`)
